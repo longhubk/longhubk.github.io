@@ -1,5 +1,6 @@
 let server_url = localStorage.getItem("server_url");
 const FALLBACK_URLS = [
+  "https://crud-blog.onrender.com",
   "https://illustrated-tribes-viruses-mono.trycloudflare.com"
 ];
 
