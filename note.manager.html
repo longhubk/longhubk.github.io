@@ -46,13 +46,15 @@
 
   <div class="container article">
     <div class="search-box" id="sb">Loading Search...</div>
-    <button onclick="btnNewNote()">New Note</button>
-    <button onclick="openModal()">New Tag</button>
-    <button onclick="randomNote()">Random</button>
-    <button id="btn-state" onClick="insertParam('state', '2')"> Hidden </button>
+    <div class="toolbar">
+      <button class="btn-primary" onclick="btnNewNote()">+ New Note</button>
+      <button class="btn-secondary" onclick="openModal()">New Tag</button>
+      <button class="btn-secondary" onclick="randomNote()">Random</button>
+      <button class="btn-secondary" id="btn-state" onClick="insertParam('state', '2')">Hidden</button>
+    </div>
     <div id="list-tag" class="fx wr">Loading Tag...</div>
-    <div id="list-pin" class="fx">Loading Pin...</div>
-    <ul id="list-note">
+    <div id="list-pin">Loading Pin...</div>
+    <ul id="list-note" class="manage-list">
       Loading Note...
     </ul>
     <div id="pagination" class="fx wr">Loading Page...</div>
@@ -117,12 +119,12 @@
         const act = action.action;
         if (act === 1) {
           const noteID = action.noteId._id;
-          pinHTML += `<div>
+          pinHTML += `<div class="pin-item">
               <a href="/note.view.html?noteId=${noteID}&role=1">${action.noteId.title
             }</a>
-              <button onClick="changeAction('${noteID}', ${Number(2)}, ${Number(
+              <button class="link-btn" onClick="changeAction('${noteID}', ${Number(2)}, ${Number(
               act
-            )})" >Un Pin</button>
+            )})" >Unpin</button>
               </div>`;
         }
       }
@@ -148,33 +150,25 @@
         );
         const reAct = act && Number(act.action) === 1 ? 2 : 1;
         innerNote += `
-          <li class="note-item">
-            <div class="fx space-b align-c wr">
-              <div class="fx wr pc-80">
+          <li class="note-item manage-item">
+            <div class="manage-row">
               <a class="note-tit" href='/note.view.html?noteId=${note._id
           }&role=1'>${note.title}</a>
-              </div>
-              <div class="fx wr space-c pc-20">
-              <a class="note-edit" href='/note.edit.html?noteId=${note._id
-          }'>Edit</a>
-              </div>
+              <a class="edit-btn" href='/note.edit.html?noteId=${note._id
+          }'><span aria-hidden="true">&#9998;</span> Edit</a>
             </div>
-            <div class="fx space-b wr align-c sub-txt">
-              <button onclick="changeAction('${note._id}', ${reAct}, 
-              ${act ? Number(act.action) : "null"})">
-                ${ACT[reAct]}
-              </button>
-              <span>${note.content
+            <div class="manage-meta">
+              <span class="state-badge ${note.state == 0 ? "state-public" : "state-private"}">${note.state == 0 ? "Public" : note.state === 1 ? "Private" : "Hidden"
+          }</span>
+              <span class="tag-pill">${note.tag ? note.tag.name : "no tag"}</span>
+              <span>${dateVNFormat(note.created_at)}</span>
+              <span>${note.createBy ? note.createBy.username : "unknown"}</span>
+              <span title="characters - words">${note.content
             ? `${note.content.length} - ${note.content.split(" ").length}`
             : "0"
           }</span>
-              <span>${note.createBy ? note.createBy.username : "unknown"}</span>
-            </div>
-            <div class="fx space-b wr align-c sub-txt">
-              <span class="${note.state == 0 ? "blu-color" : "red-color"}">${note.state == 0 ? "Public" : note.state === 1 ? "Private" : "Hidden"
-          }</span>
-              <span>${note.tag ? note.tag.name : "no tag"}</span>
-              <span>${dateVNFormat(note.created_at)}</span>
+              <button class="link-btn manage-act" onclick="changeAction('${note._id}', ${reAct}, 
+              ${act ? Number(act.action) : "null"})">${ACT[reAct]}</button>
             </div>
           </li>`;
       }

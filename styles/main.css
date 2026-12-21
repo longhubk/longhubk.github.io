@@ -31,9 +31,6 @@ body {
   box-sizing: border-box;
 }
 
-.article {
-  max-width: 100%;
-}
 
 #nav {
   background-color: #6e6e6e;
@@ -647,7 +644,8 @@ textarea:focus {
 }
 
 /* Tag shown as a small rounded label (GitHub-style), not a button */
-button.tag-pill {
+button.tag-pill,
+.tag-pill {
   display: inline-flex;
   align-items: center;
   padding: 0 10px;
@@ -721,4 +719,279 @@ button.post-nav-next {
   .scroll-btn {
     display: none !important;
   }
+}
+
+/* Post page: Edit link for the logged-in author, a quiet outlined button at the end of the date/tag row */
+button.edit-btn,
+a.edit-btn {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #4a5560;
+  background-color: #fff;
+  border: 1px solid #d0d7de;
+  border-radius: 6px;
+}
+
+button.edit-btn:hover,
+a.edit-btn:hover {
+  transform: none;
+  color: #fff;
+  background-color: #6e6e6e;
+  border-color: #6e6e6e;
+}
+
+/* Comments below the previous/next cards */
+.comments {
+  margin-top: 2.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid #e5e5e5;
+}
+
+.comments[hidden] {
+  display: none;
+}
+
+.comments-title {
+  margin: 0 0 1rem;
+  font-size: 1.1rem;
+}
+
+.comment-item {
+  padding: 0.75rem 0;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.comment-author {
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.comment-body {
+  margin: 0.25rem 0 0;
+}
+
+.comment-form {
+  margin-top: 1rem;
+}
+
+.comment-form textarea {
+  display: block;
+  width: 100%;
+  margin: 0;
+  box-sizing: border-box;
+  border-color: #d0d7de;
+  border-radius: 8px;
+  box-shadow: none;
+  font-family: inherit;
+}
+
+.comment-form textarea:focus {
+  border-color: #6e6e6e;
+  box-shadow: 0 0 0 3px rgba(110, 110, 110, 0.15);
+}
+
+.comment-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 0.75rem;
+}
+
+button.comment-submit {
+  padding: 8px 20px;
+  font-size: 15px;
+  font-weight: 600;
+  background-color: #6e6e6e;
+  border-radius: 6px;
+}
+
+button.comment-submit:hover {
+  transform: none;
+  background-color: #555;
+}
+
+/* ---------- Note manager page ---------- */
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.5rem 0 1rem;
+}
+
+.toolbar button {
+  padding: 7px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  border-radius: 6px;
+}
+
+button.btn-primary {
+  color: #fff;
+  background-color: #6e6e6e;
+  border: 1px solid #6e6e6e;
+}
+
+button.btn-primary:hover {
+  transform: none;
+  background-color: #555;
+}
+
+button.btn-secondary {
+  color: #4a5560;
+  background-color: #fff;
+  border: 1px solid #d0d7de;
+}
+
+button.btn-secondary:hover {
+  transform: none;
+  color: #fff;
+  background-color: #6e6e6e;
+  border-color: #6e6e6e;
+}
+
+/* Tag filter: same rounded labels as the post tag, the selected one filled */
+#list-tag {
+  gap: 0.4rem;
+}
+
+#list-tag .tag-item {
+  max-width: 100%;
+}
+
+#list-tag .tag-item button {
+  margin: 0;
+  display: block;
+  max-width: 100%;
+  height: 26px;
+  line-height: 24px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #4a5560;
+  background-color: #eef0f2;
+  border: 1px solid #d0d7de;
+  border-radius: 2em;
+}
+
+#list-tag .tag-item button:hover {
+  transform: none;
+  color: #fff;
+  background-color: #6e6e6e;
+  border-color: #6e6e6e;
+}
+
+#list-tag .tag-item button:disabled {
+  color: #fff;
+  background-color: #6e6e6e;
+  border-color: #6e6e6e;
+  cursor: default;
+}
+
+/* Pinned notes */
+#list-pin {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.pin-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 8px 12px;
+  background-color: #fafafa;
+  border: 1px solid #e5e5e5;
+  border-left: 3px solid #6e6e6e;
+  border-radius: 6px;
+}
+
+.pin-item a {
+  color: #333;
+  font-weight: 600;
+}
+
+/* A small text-style button for secondary actions (Unpin, like) */
+button.link-btn {
+  padding: 2px 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #6e6e6e;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+
+button.link-btn:hover {
+  transform: none;
+  color: #333;
+  background-color: #eef0f2;
+  border-color: #d0d7de;
+}
+
+/* Note list rows */
+.manage-list .note-item.manage-item {
+  display: block;
+  margin: 0.5rem 0;
+  padding: 12px 14px;
+  min-width: 0;
+  border: 1px solid #e5e5e5;
+}
+
+.manage-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.manage-row .note-tit {
+  color: #222;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.manage-row a.edit-btn {
+  margin-left: 0;
+  flex-shrink: 0;
+}
+
+.manage-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.9rem;
+  margin-top: 0.5rem;
+  font-size: 13px;
+  color: #888;
+}
+
+.manage-meta span {
+  font-size: 13px;
+}
+
+.state-badge {
+  font-weight: 700;
+}
+
+.state-public {
+  color: #2f855a;
+}
+
+.state-private {
+  color: #c0392b;
+}
+
+.manage-meta .manage-act {
+  margin-left: auto;
 }
