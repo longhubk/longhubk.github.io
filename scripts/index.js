@@ -157,16 +157,20 @@ const getFooter = () => {
     </button>
   `;
 
-  window.addEventListener('scroll', function () {
+  const updateFooter = () => {
     const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
-    if (scrollTop + window.innerHeight >= document.documentElement.scrollHeight) {
+    // Browser zoom makes scrollTop fractional, so allow a couple of pixels
+    // of slack, otherwise the footer never shows at the bottom when zoomed.
+    if (Math.ceil(scrollTop + window.innerHeight) >= document.documentElement.scrollHeight - 2) {
       // Show footer when at the bottom
       footer.classList.add('show');
     } else {
       // Hide footer when scrolling up
       footer.classList.remove('show');
     }
-  });
+  };
+  window.addEventListener('scroll', updateFooter);
+  window.addEventListener('resize', updateFooter);
 
   // Initially show the footer if the content is shorter than the viewport
   // document.addEventListener('DOMContentLoaded', function () {
