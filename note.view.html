@@ -47,8 +47,11 @@
           <span class="post-nav-arrow">&rarr;</span>
         </button>
       </nav>
-      <div class="search-box" id="i-cmt"></div>
-      <div id="cmt"></div>
+      <section class="comments" id="comments" hidden>
+        <h3 class="comments-title">Comments</h3>
+        <div id="cmt"></div>
+        <div class="comment-form" id="i-cmt"></div>
+      </section>
     </div>
   </div>
   <div class="footer"></div>
@@ -58,8 +61,6 @@
     const tit = document.getElementById("tit");
     const cmt = document.getElementById("cmt");
     const iCmt = document.getElementById("i-cmt");
-    const ipCmt = document.getElementById("ic");
-    const btnCmt = document.getElementById("bc");
     const noteTag = document.getElementById("note-tag");
     const role = getQueryParam("role");
     const noteId = getQueryParam("noteId");
@@ -82,6 +83,10 @@
       }
     }
 
+    // Keep the same view mode when moving between posts: the admin view
+    // (role=1) needs a login, so a visitor must stay on the public view.
+    const roleParam = () => (role ? `&role=${role}` : "");
+
     const viewNextNode = async () => {
       const noteId = getQueryParam("noteId");
       let nextNodeId = localStorage.getItem(`${nextPrefix}${noteId}`);
@@ -89,7 +94,7 @@
         const listNote = await getMoreListNote(1);
         nextNodeId = listNote.length > 0 ? listNote[0]._id : '404';
       }
-      redirect(`/note.view.html?noteId=${nextNodeId}&role=1`);
+      redirect(`/note.view.html?noteId=${nextNodeId}${roleParam()}`);
     };
 
     const viewPreviusNode = async () => {
@@ -99,13 +104,16 @@
         const listNote = await getMoreListNote(-1);
         prevNodeId = listNote.length > 0 ? listNote[listNote.length - 1]._id : '404';
       }
-      redirect(`/note.view.html?noteId=${prevNodeId}&role=1`);
+      redirect(`/note.view.html?noteId=${prevNodeId}${roleParam()}`);
     };
 
     const btnComment = async () => {
+      // The comment box is rendered after login, so look it up when clicked
+      const content = document.getElementById("ic").value.trim();
+      if (!content) return;
       const comment = {
         noteId,
-        content: ipCmt.value,
+        content,
       };
       const res = await createComment(comment);
       if (res.code === "00") {
@@ -128,10 +136,13 @@
       let htmlCMTs = "";
       if (listCMTs) {
         for (const c of listCMTs) {
-          htmlCMTs += `<div class="box-ver"><b>${c.createBy.username}</b> : ${c.content}</div>`;
+          htmlCMTs += `<div class="comment-item"><span class="comment-author">${c.createBy.username}</span><p class="comment-body">${c.content}</p></div>`;
         }
       }
       cmt.innerHTML = htmlCMTs;
+      if (htmlCMTs || isLogin) {
+        document.getElementById("comments").hidden = false;
+      }
 
       if (role !== undefined) {
         if (Number(role) === 1) {
@@ -157,7 +168,7 @@
         `;
         if (isLogin) {
           info.innerHTML +=
-            `<button onClick="redirect('/note.edit.html?noteId=${note._id}')">Edit</button>`
+            `<button class="edit-btn" onClick="redirect('/note.edit.html?noteId=${note._id}')"><span aria-hidden="true">&#9998;</span> Edit</button>`
         }
         info.innerHTML += "</p>";
         if (listAudioID.includes(note._id)) {
@@ -208,13 +219,14 @@
         }
         if (isLogin) {
           const cmtBox = document.getElementById("i-cmt");
-          cmtBox.innerHTML = `<input
+          cmtBox.innerHTML = `<textarea
               id="ic"
-              type="text"
-              value=""
-              placeholder="Comment something..."
-            />
-            <button id="bc" onclick="btnComment()">Comment</button>`;
+              rows="3"
+              placeholder="Write a comment..."
+            ></textarea>
+            <div class="comment-actions">
+              <button id="bc" class="comment-submit" onclick="btnComment()">Comment</button>
+            </div>`;
 
           const titBox = document.getElementById("tit-box");
         }
