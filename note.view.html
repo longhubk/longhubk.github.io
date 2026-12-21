@@ -37,8 +37,16 @@
       <div id="blg">
         <p>Loading...</p>
       </div>
-      <button onclick="viewPreviusNode()">Prev</button>
-      <button onclick="viewNextNode()">Next</button>
+      <nav class="post-nav" aria-label="Post navigation">
+        <button class="post-nav-btn post-nav-prev" onclick="viewPreviusNode()">
+          <span class="post-nav-arrow">&larr;</span>
+          <span class="post-nav-text">Previous</span>
+        </button>
+        <button class="post-nav-btn post-nav-next" onclick="viewNextNode()">
+          <span class="post-nav-text">Next</span>
+          <span class="post-nav-arrow">&rarr;</span>
+        </button>
+      </nav>
       <div class="search-box" id="i-cmt"></div>
       <div id="cmt"></div>
     </div>
@@ -143,7 +151,7 @@
         const tags = JSON.parse(localStorage.getItem('tags'));
         info.innerHTML = `
         <p class="date-str">${role == 1 ? `${stateMap[String(note.state)]} | ` : ''}${dateVNFormat(note.created_at)}</p>
-          <button onClick="routeTag('${note?.tag?._id ? note?.tag?._id : tags?.find(tag => tag?._id === note?.tag)?._id}')" > 
+          <button class="tag-pill" onClick="routeTag('${note?.tag?._id ? note?.tag?._id : tags?.find(tag => tag?._id === note?.tag)?._id}')" > 
           ${note?.tag?.name ? note?.tag?.name : tags?.find(tag => tag?._id === note?.tag)?.name} 
           </button>
         `;

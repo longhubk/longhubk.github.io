@@ -631,3 +631,94 @@ textarea:focus {
 .article pre {
   overflow-x: auto;
 }
+
+/* Post page: date and tag on one line */
+#note-info {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 0.5rem 0 1.5rem;
+}
+
+#note-info .date-str {
+  margin: 0;
+  color: #777;
+}
+
+/* Tag shown as a small rounded label (GitHub-style), not a button */
+button.tag-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 10px;
+  height: 22px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 22px;
+  color: #4a5560;
+  background-color: #eef0f2;
+  border: 1px solid #d0d7de;
+  border-radius: 2em;
+  white-space: nowrap;
+}
+
+button.tag-pill:hover {
+  transform: none;
+  color: #fff;
+  background-color: #6e6e6e;
+  border-color: #6e6e6e;
+}
+
+/* Previous / Next post navigation below the post */
+.post-nav {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 3rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid #e5e5e5;
+}
+
+button.post-nav-btn {
+  flex: 1;
+  max-width: 48%;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 14px 18px;
+  color: #333;
+  background-color: #fff;
+  border: 1px solid #d0d7de;
+  border-radius: 8px;
+  font-size: 1rem;
+  transition: border-color 0.2s ease-in-out, background-color 0.2s ease-in-out, color 0.2s ease-in-out;
+}
+
+button.post-nav-btn:hover {
+  transform: none;
+  color: #fff;
+  background-color: #6e6e6e;
+  border-color: #6e6e6e;
+}
+
+button.post-nav-next {
+  margin-left: auto;
+  justify-content: flex-end;
+}
+
+.post-nav-arrow {
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.post-nav-text {
+  font-weight: 600;
+}
+
+/* The scroll buttons are only meant for wide screens (scripts/index.js hides
+   them below 1000px on scroll); keep them hidden there before any scroll too */
+@media only screen and (max-width: 999px) {
+  .scroll-btn {
+    display: none !important;
+  }
+}
