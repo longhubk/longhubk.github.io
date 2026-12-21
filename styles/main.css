@@ -618,3 +618,18 @@ textarea:focus {
 .container:has(.editor-box) {
   max-width: none;
 }
+
+/* Keep the search input from pushing the button off narrow screens */
+.search-box input {
+  min-width: 0;
+}
+
+/* Images and code blocks in a post never get wider than the column */
+.article img {
+  max-width: 100%;
+  height: auto;
+}
+
+.article pre {
+  overflow-x: auto;
+}
