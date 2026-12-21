@@ -26,7 +26,8 @@ body {
 .container {
   max-width: var(--page-width);
   margin: 1rem auto;
-  padding: 0 2rem 65px;
+  /* Same side padding as the header, so text lines up with the logo */
+  padding: 0 20px 65px;
   box-sizing: border-box;
 }
 
@@ -178,6 +179,9 @@ ul {
 #list-note {
   background-color: #eee;
   padding: 1rem;
+  /* The gray post box spans the whole column, edge to edge like the header and footer */
+  margin-left: -20px;
+  margin-right: -20px;
 }
 
 .note-link {
@@ -261,6 +265,7 @@ img[alt="img1"] {
 
 #pagination {
   margin: 4rem 0;
+  justify-content: center;
 }
 
 #pagination div {
@@ -606,13 +611,6 @@ textarea:focus {
 
   #dark-mode-btn {}
 } */
-
-/* Narrow screens: the column takes the full width with a small side padding */
-@media only screen and (max-width: 600px) {
-  .container {
-    padding: 0 1rem 65px;
-  }
-}
 
 /* The note editor shows the textarea and the preview side by side, so it keeps the full width */
 .container:has(.editor-box) {
