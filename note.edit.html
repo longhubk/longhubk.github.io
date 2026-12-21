@@ -2,6 +2,7 @@
 <html>
 
 <head>
+  <meta charset="utf-8" />
   <title>VSB</title>
   <link rel="stylesheet" type="text/css" href="styles/main.css" />
   <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet">
@@ -26,48 +27,71 @@
     <ul id="nav-man"></ul>
   </div>
   <div class="container">
-    <div>
-      <div class="search-box" id="tit-box">
-        <textarea id="txt-title" rows="2"></textarea>
-        <button onClick="viewNote()">View</button>
+    <div class="edit-page">
+      <div class="edit-head">
+        <textarea id="txt-title" class="title-input" rows="1" placeholder="Title"></textarea>
+        <button class="btn-secondary" onClick="viewNote()">View post</button>
       </div>
+
+      <div class="editor-toolbar">
+        <div class="editor-tabs" role="tablist">
+          <button class="editor-tab active" id="tab-write" role="tab" onclick="showTab('write')">Write</button>
+          <button class="editor-tab" id="tab-preview" role="tab" onclick="showTab('preview')">Preview</button>
+        </div>
+        <button class="link-btn" id="emoji-toggle" onclick="toggleEmoji()">&#128578; Emoji</button>
+      </div>
+      <div class="emoji-list" id="emojiList" hidden></div>
       <div class="editor-box">
-        <textarea id="txt-content" rows="30"></textarea>
-        <div id="txt-preview"></div>
+        <textarea id="txt-content" rows="22" placeholder="Write your post in Markdown..."></textarea>
+        <div id="txt-preview" hidden></div>
       </div>
-      <div class="emoji-list" id="emojiList"></div>
-      <div class="control-actions">
-        <div>
-          <select id="note-state">
-            <option value="0">Publish</option>
-            <option value="1">Private</option>
-            <option value="2">Hidden</option>
-            <option value="3">Sharing</option>
-          </select>
+
+      <section class="edit-panel">
+        <h3 class="edit-panel-title">Settings</h3>
+        <div class="settings-grid">
+          <label class="field">
+            <span class="field-label">Visibility</span>
+            <select id="note-state">
+              <option value="0">Publish</option>
+              <option value="1">Private</option>
+              <option value="2">Hidden</option>
+              <option value="3">Sharing</option>
+            </select>
+          </label>
+          <label class="field">
+            <span class="field-label">Tag</span>
+            <select id="note-tag"></select>
+          </label>
+          <label class="field">
+            <span class="field-label">Countdown</span>
+            <input type="datetime-local" id="txt-date" name="cd" />
+          </label>
         </div>
-        <div>
-          <select id="note-tag"></select>
-        </div>
-        <div>
-          <input type="datetime-local" id="txt-date" name="cd" />
-        </div>
-        <div>
-          <label class="custom-file-label" for="txt-audio">Choose Audio</label>
+      </section>
+
+      <section class="edit-panel">
+        <h3 class="edit-panel-title">Attachments</h3>
+        <div class="attach-row">
+          <label class="custom-file-label" for="txt-audio">Choose audio</label>
           <input id="txt-audio" type="file" name="audio" accept="audio/*" class="custom-file-input" />
-          <button onclick="uploadAud()">Upload</button>
+          <span class="file-name" id="aud-name">No file chosen</span>
+          <button class="btn-secondary" onclick="uploadAud()">Upload</button>
         </div>
-        <div>
-          <label class="custom-file-label" for="img-inp">Choose Image</label>
+        <div class="attach-row">
+          <label class="custom-file-label" for="img-inp">Choose image</label>
           <input id="img-inp" type="file" name="image" accept="image/*" class="custom-file-input" />
-          <button id="btn-img" onclick="uploadImg()">Upload</button>
+          <span class="file-name" id="img-name">No file chosen</span>
+          <button class="btn-secondary" id="btn-img" onclick="uploadImg()">Upload</button>
         </div>
-        <div>
-          <button id="btn-dl" onclick="deletePost()">Delete</button>
-          <button id="btn-ud" onclick="update()">Update</button>
-          <button id="btn-cl" onclick="handleBtnClear()">Clear</button>
+      </section>
+
+      <div class="action-bar">
+        <button class="btn-danger" id="btn-dl" onclick="deletePost()">Delete post</button>
+        <div class="action-right">
+          <button class="btn-secondary" id="btn-cl" onclick="handleBtnClear()">Discard changes</button>
+          <button class="btn-primary" id="btn-ud" onclick="update()">Update</button>
         </div>
       </div>
-      <div style="width: 2rem"></div>
     </div>
   </div>
   <div class="footer"></div>
@@ -112,6 +136,7 @@
     }
 
     const handleBtnClear = () => {
+      if (!window.confirm("Discard your unsaved changes and reload the saved post?")) return;
       deleteCache();
       redirect(`/note.edit.html?noteId=${noteId}&role=1`);
     }
@@ -121,6 +146,7 @@
     };
 
     const deletePost = async () => {
+      if (!window.confirm("Delete this post? This cannot be undone.")) return;
       deleteBtn.disabled = true;
       const res = await deleteNote(noteId);
       deleteBtn.disabled = false;
@@ -133,11 +159,50 @@
 
     const uploadImg = async () => {
       await uploadImage();
+      document.getElementById("img-name").textContent = "No file chosen";
+      if (!txtPreview.hidden) {
+        txtPreview.innerHTML = renderNote(txtField.value);
+      }
     };
+
+    // Write / Preview tabs
+    const showTab = (tab) => {
+      const preview = tab === "preview";
+      if (preview) {
+        txtPreview.innerHTML = renderNote(txtField.value);
+      }
+      txtField.hidden = preview;
+      txtPreview.hidden = !preview;
+      document.getElementById("tab-write").classList.toggle("active", !preview);
+      document.getElementById("tab-preview").classList.toggle("active", preview);
+    };
+
+    const toggleEmoji = () => {
+      const list = document.getElementById("emojiList");
+      list.hidden = !list.hidden;
+    };
+
+    // Show the chosen file name next to each "Choose" button
+    const showFileName = (inputId, labelId) => {
+      document.getElementById(inputId).addEventListener("change", (event) => {
+        const file = event.target.files[0];
+        document.getElementById(labelId).textContent = file ? file.name : "No file chosen";
+      });
+    };
+    showFileName("txt-audio", "aud-name");
+    showFileName("img-inp", "img-name");
 
     const viewNote = () => {
       redirect(`/note.view.html?noteId=${noteId}&role=1`);
     };
+
+    // Let the title box grow with long titles instead of cutting them off
+    const fitTitle = () => {
+      txtTitle.style.height = "auto";
+      txtTitle.style.height = `${txtTitle.scrollHeight + 2}px`;
+    };
+    txtTitle.addEventListener("input", fitTitle);
+    window.addEventListener("resize", fitTitle);
 
     txtTitle.addEventListener("input", (event) => {
       const changedValue = event.target.value;
@@ -159,6 +224,7 @@
       savedTitle = localStorage.getItem('SAVED_EDIT_TITLE');
 
       txtTitle.value = savedTitle ? savedTitle : note.title;
+      fitTitle();
       txtField.value = savedContent ? savedContent : note.content;
       txtDate.value = note.countdown;
       noteState.value = note.state;

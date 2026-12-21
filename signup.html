@@ -14,19 +14,22 @@
       <div class="logo"><a href="/"><img src="assets/vsb_logo_2.svg" id="logo" alt="Logo SVG" /></a></div>
     </div>
     <div class="container">
-      <div class="blurb">
-        <input id="us" type="text" placeholder="enter username" /><br /><br />
-        <input
-          id="pw"
-          type="password"
-          placeholder="enter password"
-        /><br /><br />
-        <input
-          id="pwa"
-          type="password"
-          placeholder="enter password again"
-        /><br /><br />
-        <button id="btn-login" onclick="su()">Sign Up</button>
+      <div class="auth-card">
+        <h2 class="auth-title">Sign up</h2>
+        <label class="field">
+          <span class="field-label">Username</span>
+          <input id="us" type="text" placeholder="enter username" autocomplete="username" />
+        </label>
+        <label class="field">
+          <span class="field-label">Password</span>
+          <input id="pw" type="password" placeholder="enter password" autocomplete="new-password" />
+        </label>
+        <label class="field">
+          <span class="field-label">Password again</span>
+          <input id="pwa" type="password" placeholder="enter password again" autocomplete="new-password" />
+        </label>
+        <button class="btn-primary" id="btn-login" onclick="su()">Sign Up</button>
+        <p class="auth-switch">Already have an account? <a href="/login.html">Log in</a></p>
       </div>
     </div>
     <div class="footer"></div>

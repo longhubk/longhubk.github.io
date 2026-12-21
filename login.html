@@ -17,11 +17,19 @@
     </div>
   </div>
   <div class="container">
-    <label for="us"></label>
-    <input id="us" type="text" placeholder="enter username" /><br /><br />
-    <input id="pw" type="password" placeholder="enter password" /><br />
-    <br />
-    <button id="btn-login" onclick="lg()">Log In</button>
+    <div class="auth-card">
+      <h2 class="auth-title">Log in</h2>
+      <label class="field">
+        <span class="field-label">Username</span>
+        <input id="us" type="text" placeholder="enter username" autocomplete="username" />
+      </label>
+      <label class="field">
+        <span class="field-label">Password</span>
+        <input id="pw" type="password" placeholder="enter password" autocomplete="current-password" />
+      </label>
+      <button class="btn-primary" id="btn-login" onclick="lg()">Log In</button>
+      <p class="auth-switch">No account yet? <a href="/signup.html">Sign up</a></p>
+    </div>
   </div>
   <div class="footer"></div>
   <script type="text/javascript">
