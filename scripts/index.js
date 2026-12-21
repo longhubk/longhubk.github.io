@@ -4,21 +4,99 @@ const FALLBACK_URLS = [
   "https://illustrated-tribes-viruses-mono.trycloudflare.com"
 ];
 
-const checkEndpointHealth = async (baseUrl) => {
+// The main backend runs on Render's free plan, which sleeps when idle and
+// needs up to about a minute to start again. Instead of failing straight
+// away, we wake it up and keep retrying until it answers.
+const PRIMARY_URL = FALLBACK_URLS[0];
+const SERVER_OK_KEY = "SERVER_OK_AT"; // when a health check last passed
+const RECENTLY_OK_MS = 5 * 60 * 1000; // skip the early wake-up ping inside this window
+const WAKE_MAX_MS = window.WAKE_MAX_MS || 90 * 1000; // give up waiting after this long
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+const checkEndpointHealth = async (baseUrl, timeout = 3000) => {
   try {
-    const res = await axios.get(`${baseUrl}/health`, { timeout: 3000 });
-    return res.status === 200 && res.data.status === "ok";
+    const res = await axios.get(`${baseUrl}/health`, { timeout });
+    const ok = res.status === 200 && res.data.status === "ok";
+    if (ok) {
+      localStorage.setItem(SERVER_OK_KEY, String(Date.now()));
+    }
+    return ok;
   } catch (e) {
     return false;
   }
 };
 
-const getServerUrl = async () => {
-  // 1. try localStorage first
+const serverRecentlyOk = () =>
+  Date.now() - Number(localStorage.getItem(SERVER_OK_KEY) || 0) < RECENTLY_OK_MS;
+
+// Start waking the Render server as soon as the script loads, so it boots
+// while the page does its other checks. Not needed if it answered recently.
+if (!serverRecentlyOk()) {
+  axios.get(`${PRIMARY_URL}/health`, { timeout: 60000 }).catch(() => { });
+}
+
+// A small notice under the header while we wait for the server
+const showServerNotice = (html) => {
+  if (!document.body) return;
+  let box = document.getElementById("server-notice");
+  if (!box) {
+    box = document.createElement("div");
+    box.id = "server-notice";
+    box.setAttribute("role", "status");
+    document.body.appendChild(box);
+  }
+  box.innerHTML = html;
+};
+
+const hideServerNotice = () => {
+  const box = document.getElementById("server-notice");
+  if (box) box.remove();
+};
+
+// Keep asking the server until it is awake: long per-try timeouts (a
+// sleeping Render app holds the first request while it boots), short
+// pauses that grow from 3s to 5s, and an overall limit.
+const wakeServer = async (baseUrl) => {
+  const startedAt = Date.now();
+  let attempt = 0;
+  while (Date.now() - startedAt < WAKE_MAX_MS) {
+    attempt += 1;
+    const seconds = Math.round((Date.now() - startedAt) / 1000);
+    showServerNotice(
+      `<span class="server-spinner" aria-hidden="true"></span>` +
+      `Waking up the server, this can take up to a minute... ` +
+      `<span class="server-notice-sub">(try ${attempt}, ${seconds}s)</span>`
+    );
+    if (await checkEndpointHealth(baseUrl, 15000)) {
+      hideServerNotice();
+      return true;
+    }
+    await sleep(Math.min(3000 + (attempt - 1) * 1000, 5000));
+  }
+  return false;
+};
+
+// Let the reader try again, or point the site at another server
+const askToRetry = () =>
+  new Promise((resolve) => {
+    showServerNotice(
+      `The server is still asleep. ` +
+      `<button class="link-btn" id="server-retry">Try again</button>` +
+      `<button class="link-btn" id="server-other">Use another server</button>`
+    );
+    document.getElementById("server-retry").onclick = () => resolve("retry");
+    document.getElementById("server-other").onclick = () => resolve("other");
+  });
+
+const findServerUrl = async () => {
+  // 1. the server that worked last time, if it answers quickly
   const saved = localStorage.getItem("server_url");
   if (saved && await checkEndpointHealth(saved)) {
     return saved;
   }
+
+  showServerNotice(`<span class="server-spinner" aria-hidden="true"></span>Connecting to the server...`);
 
   // 2. try ngrok
   try {
@@ -34,6 +112,7 @@ const getServerUrl = async () => {
       const ngrokUrl = endpoints[0].public_url;
 
       if (await checkEndpointHealth(ngrokUrl)) {
+        hideServerNotice();
         localStorage.setItem("server_url", ngrokUrl);
         return ngrokUrl;
       }
@@ -42,26 +121,44 @@ const getServerUrl = async () => {
     console.log("ngrok failed");
   }
 
-  // 3. try fallback URLs
+  // 3. try fallback URLs once each
   for (const url of FALLBACK_URLS) {
     if (await checkEndpointHealth(url)) {
+      hideServerNotice();
       localStorage.setItem("server_url", url);
       return url;
     }
   }
 
-  // 4. last resort: ask user
-  const userUrl = prompt("All servers are down. Enter server URL:");
-  if (userUrl && await checkEndpointHealth(userUrl)) {
-    localStorage.setItem("server_url", userUrl);
-    return userUrl;
+  // 4. the Render server is probably asleep: wake it up and wait
+  while (true) {
+    if (await wakeServer(PRIMARY_URL)) {
+      localStorage.setItem("server_url", PRIMARY_URL);
+      return PRIMARY_URL;
+    }
+    const choice = await askToRetry();
+    if (choice === "other") {
+      const userUrl = prompt("Enter server URL:");
+      if (userUrl && await checkEndpointHealth(userUrl)) {
+        hideServerNotice();
+        localStorage.setItem("server_url", userUrl);
+        return userUrl;
+      }
+    }
   }
-
-  alert("All servers are unavailable. Please try again later.");
-  return null;
 };
 
-
+// Several parts of a page ask for the server at once; share one lookup.
+let serverUrlPromise = null;
+const getServerUrl = async () => {
+  if (!serverUrlPromise) {
+    serverUrlPromise = findServerUrl().then((url) => {
+      server_url = url;
+      return url;
+    });
+  }
+  return serverUrlPromise;
+};
 
 const perPage = 10;
 const deltaPage = 2;
