@@ -2,6 +2,7 @@
 <html>
 
 <head>
+  <meta charset="utf-8" />
   <title>VSB</title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <link rel="stylesheet" type="text/css" href="styles/main.css" />
@@ -25,28 +26,38 @@
     <ul id="nav-man"></ul>
   </div>
   <div class="container">
-    <div>
-      <div class="search-box">
-        <textarea id="txt-title" rows="2" autofocus></textarea>
+    <div class="edit-page">
+      <div class="edit-head">
+        <textarea id="txt-title" class="title-input" rows="1" placeholder="Title" autofocus></textarea>
       </div>
-      <textarea id="txt-content" rows="20"></textarea>
-      <div class="control-actions">
-        <div>
-          <select id="note-state">
-            <option value="1">Private</option>
-            <option value="0">Publish</option>
-            <option value="2">Hidden</option>
-          </select>
+      <div class="editor-box">
+        <textarea id="txt-content" rows="20" placeholder="Write your post in Markdown..."></textarea>
+      </div>
+
+      <section class="edit-panel">
+        <h3 class="edit-panel-title">Settings</h3>
+        <div class="settings-grid settings-grid-2">
+          <label class="field">
+            <span class="field-label">Visibility</span>
+            <select id="note-state">
+              <option value="1">Private</option>
+              <option value="0">Publish</option>
+              <option value="2">Hidden</option>
+            </select>
+          </label>
+          <label class="field">
+            <span class="field-label">Tag</span>
+            <select id="note-tag"></select>
+          </label>
         </div>
-        <div>
-          <select id="note-tag"></select>
-        </div>
-        <div>
-          <button id="btn-ct" onclick="create()">create</button>
-          <button id="btn-cl" onclick="handleBtnClear()">clear</button>
+      </section>
+
+      <div class="action-bar">
+        <div class="action-right">
+          <button class="btn-secondary" id="btn-cl" onclick="handleBtnClear()">Clear</button>
+          <button class="btn-primary" id="btn-ct" onclick="create()">Create</button>
         </div>
       </div>
-      <div style="width: 2rem"></div>
     </div>
   </div>
   <div class="footer"></div>
@@ -63,6 +74,7 @@
     }
 
     const handleBtnClear = () => {
+      if (!window.confirm("Clear this draft?")) return;
       deleteCache();
       window.location.reload();
     }
@@ -86,6 +98,14 @@
       }
     };
 
+
+    // Let the title box grow with long titles instead of cutting them off
+    const fitTitle = () => {
+      txtTitle.style.height = "auto";
+      txtTitle.style.height = `${txtTitle.scrollHeight + 2}px`;
+    };
+    txtTitle.addEventListener("input", fitTitle);
+    window.addEventListener("resize", fitTitle);
 
     txtTitle.addEventListener("input", (event) => {
       const changedValue = event.target.value;
@@ -137,6 +157,7 @@
       } catch (err) {
         console.log("ERR_PARSE_JSON", err);
       }
+      fitTitle();
 
       txtField.value = savedContent ? savedContent : `Sáng nay dậy lúc _ giờ? _ gọi tôi dậy.
 Tôi ăn: _
