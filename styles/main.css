@@ -2,7 +2,13 @@
   font-size: 16px;
 }
 
+:root {
+  /* Width of the centered page column (header, content, footer) */
+  --page-width: 800px;
+}
+
 body {
+  background-color: #fff;
   padding-top: 65px;
   margin-top: 10px;
   display: block !important;
@@ -18,13 +24,14 @@ body {
 }
 
 .container {
-  margin-top: 1rem;
-  margin: 1rem 2rem;
-  padding-bottom: 65px;
+  max-width: var(--page-width);
+  margin: 1rem auto;
+  padding: 0 2rem 65px;
+  box-sizing: border-box;
 }
 
 .article {
-  max-width: 672px;
+  max-width: 100%;
 }
 
 #nav {
@@ -34,10 +41,13 @@ body {
   align-items: center;
   padding: 10px 20px;
   width: 100%;
+  max-width: var(--page-width);
   box-sizing: border-box;
   position: fixed;
   top: 0;
   left: 0;
+  right: 0;
+  margin: 0 auto;
   z-index: 1000;
 }
 
@@ -534,9 +544,13 @@ textarea:focus {
   text-align: center;
   padding: 20px;
   width: 100%;
+  max-width: var(--page-width);
+  box-sizing: border-box;
   position: fixed;
   bottom: 0;
   left: 0;
+  right: 0;
+  margin: 0 auto;
   transition: transform 0.3s ease-in-out;
   transform: translateY(100%);
 }
@@ -592,3 +606,30 @@ textarea:focus {
 
   #dark-mode-btn {}
 } */
+
+/* Narrow screens: the column takes the full width with a small side padding */
+@media only screen and (max-width: 600px) {
+  .container {
+    padding: 0 1rem 65px;
+  }
+}
+
+/* The note editor shows the textarea and the preview side by side, so it keeps the full width */
+.container:has(.editor-box) {
+  max-width: none;
+}
+
+/* Keep the search input from pushing the button off narrow screens */
+.search-box input {
+  min-width: 0;
+}
+
+/* Images and code blocks in a post never get wider than the column */
+.article img {
+  max-width: 100%;
+  height: auto;
+}
+
+.article pre {
+  overflow-x: auto;
+}
