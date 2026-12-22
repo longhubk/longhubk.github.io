@@ -1124,7 +1124,7 @@ const setupGooglePhotosPanel = ({ textarea, onTextChange, initial = {}, onPictur
 // Avatar at the start of each row (home and manage lists): the post's picture when the server sends
 // one (note.thumbnail), otherwise the first letter of the
 // title on a soft color that stays the same for each post.
-const AVATAR_COLORS = [
+const POST_AVATAR_COLORS = [
   ["#fde2e4", "#b23a48"],
   ["#dcebff", "#2b5c9e"],
   ["#e2f2ea", "#2f6b4f"],
@@ -1134,18 +1134,18 @@ const AVATAR_COLORS = [
   ["#fce8d8", "#a0522d"],
   ["#eef3d9", "#5a6b1f"],
 ];
-const noteAvatar = (note) => {
+const postAvatar = (note) => {
   if (note.thumbnail) {
     const src = isGooglePhoto(note.thumbnail) ? `${note.thumbnail}=s112-c` : note.thumbnail;
     const source = note.thumbnailSource ? encodeURIComponent(note.thumbnailSource) : "";
-    return `<img class="note-avatar" src="${src}" alt="" loading="lazy" data-source="${source}" data-letter="${encodeURIComponent(letterAvatar(note))}" onerror="avatarFailed(this)" />`;
+    return `<img class="note-avatar" src="${src}" alt="" loading="lazy" data-source="${source}" data-letter="${encodeURIComponent(postLetterAvatar(note))}" onerror="postAvatarFailed(this)" />`;
   }
-  return letterAvatar(note);
+  return postLetterAvatar(note);
 };
 
 // A picture that no longer loads: ask for a fresh address once from its
 // Google Photos share link, otherwise show the letter instead
-const avatarFailed = async (img) => {
+const postAvatarFailed = async (img) => {
   const source = img.dataset.source;
   if (source && !img.dataset.retried) {
     img.dataset.retried = "1";
@@ -1158,12 +1158,12 @@ const avatarFailed = async (img) => {
   img.outerHTML = decodeURIComponent(img.dataset.letter);
 };
 
-const letterAvatar = (note) => {
+const postLetterAvatar = (note) => {
   const title = String(note.title || "");
   const letter = (title.match(/\p{L}/u) || [title.trim()[0] || "?"])[0].toUpperCase();
   let hash = 0;
   for (const ch of String(note._id || title)) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
-  const [bg, fg] = AVATAR_COLORS[hash % AVATAR_COLORS.length];
+  const [bg, fg] = POST_AVATAR_COLORS[hash % POST_AVATAR_COLORS.length];
   return `<span class="note-avatar" aria-hidden="true" style="background-color:${bg};color:${fg}">${letter}</span>`;
 };
 
@@ -1194,3 +1194,8 @@ const showPostCover = (holder, note) => {
   holder.appendChild(img);
   holder.hidden = false;
 };
+
+// Pages cached by the browser from before the rename still call noteAvatar.
+// A plain property (not a declaration) so older pages that declare their own
+// noteAvatar don't clash with it.
+window.noteAvatar = postAvatar;
