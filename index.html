@@ -89,12 +89,20 @@
         ln.innerHTML = innerNote + renderTimeline(listNote);
         return;
       }
+      const anyThumb = listNote.some((note) => note.thumbnail);
       for (const note of listNote) {
-        innerNote += `<a class="note-link" href='/note.view.html?noteId=${note._id}'><li class="note-item">
+        // note.thumbnail: optional picture for the post (not sent by the server yet).
+        // When any post on the page has one, the others keep an empty slot so
+        // the dates still line up.
+        const thumb = note.thumbnail
+          ? `<img class="note-thumb" src="${note.thumbnail}" alt="" loading="lazy" />`
+          : anyThumb ? `<span class="note-thumb note-thumb-empty"></span>` : "";
+        innerNote += `<a class="note-link" href='/note.view.html?noteId=${note._id}'><li class="note-item${note.thumbnail ? " has-thumb" : ""}">
           <p class="note-tit" >${note.title
           }</p>
           ${note.tag && note.tag.name ? `<span class="tag-pill note-tag">${note.tag.name}</span>` : ""}
           <p class="sub-txt">${dateVNFormat(note.created_at)}</p>
+          ${thumb}
           </li></a>`;
       }
       if (innerNote === "") {
