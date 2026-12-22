@@ -1806,6 +1806,38 @@ body {
   background-color: #fafafa;
 }
 
+.look-title {
+  width: 100%;
+  font-size: 13px;
+  font-weight: 700;
+  color: #333;
+}
+
+.look-title small {
+  font-size: 12px;
+  font-weight: 400;
+  color: #888;
+}
+
+.look-status {
+  align-self: center;
+  font-size: 13px;
+  color: #888;
+}
+
+.look-status.ok {
+  color: #2e7d32;
+}
+
+.look-status.err {
+  color: #c62828;
+}
+
+.seg button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
 .look-row {
   display: flex;
   align-items: center;

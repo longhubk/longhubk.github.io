@@ -1,12 +1,25 @@
-// Look of the site, chosen on the note manager page and kept in this browser:
-// header/footer theme ("white" or "gray") and home list style ("list" or "timeline").
-const THEME_KEY = "VSB_THEME";
-const LIST_KEY = "VSB_LIST";
-const getTheme = () => (localStorage.getItem(THEME_KEY) === "gray" ? "gray" : "white");
-const getListStyle = () => (localStorage.getItem(LIST_KEY) === "timeline" ? "timeline" : "list");
+// Look of the site for every visitor: header/footer theme ("white" or "gray")
+// and home list style ("list" or "timeline"). The admin sets it on the note
+// manager page; it is stored on the server and cached here so pages draw in
+// the right look straight away.
+const LOOK_KEY = "VSB_LOOK";
+const LOOK_DEFAULT = { theme: "white", list: "list" };
+const readLook = () => {
+  try {
+    return { ...LOOK_DEFAULT, ...JSON.parse(localStorage.getItem(LOOK_KEY) || "{}") };
+  } catch (e) {
+    return { ...LOOK_DEFAULT };
+  }
+};
+const getTheme = () => (readLook().theme === "gray" ? "gray" : "white");
+const getListStyle = () => (readLook().list === "timeline" ? "timeline" : "list");
 const applyLook = () => {
   document.documentElement.dataset.theme = getTheme();
   document.documentElement.dataset.list = getListStyle();
+};
+const keepLook = (look = {}) => {
+  localStorage.setItem(LOOK_KEY, JSON.stringify({ theme: look.theme, list: look.list }));
+  applyLook();
 };
 applyLook();
 
@@ -166,10 +179,47 @@ const getServerUrl = async () => {
   if (!serverUrlPromise) {
     serverUrlPromise = findServerUrl().then((url) => {
       server_url = url;
+      loadSiteLook();
       return url;
     });
   }
   return serverUrlPromise;
+};
+
+// Fetch the site look once per page; keeps the cached look if the server
+// does not answer (or does not have the setting yet).
+let siteLookPromise = null;
+const loadSiteLook = () => {
+  if (!siteLookPromise) {
+    siteLookPromise = (async () => {
+      try {
+        const url = await getServerUrl();
+        const res = await axios.get(`${url}/setting/look`, { timeout: 8000 });
+        if (res.data.code === "00") keepLook(res.data.msg);
+      } catch (e) {
+        console.log("site look not loaded");
+      }
+      return readLook();
+    })();
+  }
+  return siteLookPromise;
+};
+
+// Admin only (the server checks): change the look for everyone
+const saveSiteLook = async (change) => {
+  try {
+    const url = await getServerUrl();
+    const res = await axios.post(`${url}/setting/look`, change, {
+      headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
+    });
+    if (res.data.code === "00") {
+      keepLook(res.data.msg);
+      return { ok: true };
+    }
+    return { ok: false, msg: String(res.data.msg).replace(/^Error: /, "") };
+  } catch (e) {
+    return { ok: false, msg: "Could not save, please try again." };
+  }
 };
 
 const perPage = 10;

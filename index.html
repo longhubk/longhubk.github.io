@@ -131,6 +131,7 @@
 
     (async () => {
       server_url = await getServerUrl();
+      await loadSiteLook();
       await renderListNote(keyword);
       injectSearch(keyword);
       getFooter();
