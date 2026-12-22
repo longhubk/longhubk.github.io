@@ -90,17 +90,44 @@
         return;
       }
       for (const note of listNote) {
+        const tag = note.tag && note.tag.name ? `<span class="tag-pill note-tag">${note.tag.name}</span>` : "";
         innerNote += `<a class="note-link" href='/note.view.html?noteId=${note._id}'><li class="note-item">
-          <p class="note-tit" >${note.title
-          }</p>
-          ${note.tag && note.tag.name ? `<span class="tag-pill note-tag">${note.tag.name}</span>` : ""}
-          <p class="sub-txt">${dateVNFormat(note.created_at)}</p>
+          ${noteAvatar(note)}
+          <div class="note-body">
+            <p class="note-tit" >${note.title}</p>
+            <div class="note-meta">${tag}<p class="sub-txt">${dateVNFormat(note.created_at)}</p></div>
+          </div>
           </li></a>`;
       }
       if (innerNote === "") {
         innerNote += NOT_FOUND;
       }
       ln.innerHTML = innerNote;
+    };
+
+    // Avatar at the start of each row: the post's picture when the server sends
+    // one (note.thumbnail, not sent yet), otherwise the first letter of the
+    // title on a soft color that stays the same for each post.
+    const AVATAR_COLORS = [
+      ["#fde2e4", "#b23a48"],
+      ["#dcebff", "#2b5c9e"],
+      ["#e2f2ea", "#2f6b4f"],
+      ["#fff1d6", "#9a6312"],
+      ["#ede7f6", "#5e3d99"],
+      ["#e0f4f4", "#1f6f75"],
+      ["#fce8d8", "#a0522d"],
+      ["#eef3d9", "#5a6b1f"],
+    ];
+    const noteAvatar = (note) => {
+      if (note.thumbnail) {
+        return `<img class="note-avatar" src="${note.thumbnail}" alt="" loading="lazy" />`;
+      }
+      const title = String(note.title || "");
+      const letter = (title.match(/\p{L}/u) || [title.trim()[0] || "?"])[0].toUpperCase();
+      let hash = 0;
+      for (const ch of String(note._id || title)) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
+      const [bg, fg] = AVATAR_COLORS[hash % AVATAR_COLORS.length];
+      return `<span class="note-avatar" aria-hidden="true" style="background-color:${bg};color:${fg}">${letter}</span>`;
     };
 
     // Timeline style: posts grouped by month, the day on the left

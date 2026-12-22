@@ -1457,12 +1457,115 @@ button.btn-danger:hover {
   transform: none;
 }
 
-/* The tag only shows in the phone list below */
-#list-note.home-list .note-tag {
-  display: none;
+/* Home list: one full-width row per post on every screen size:
+   avatar (picture or first letter), title, then tag and date */
+#list-note.home-list {
+  background-color: transparent;
+  margin: 0;
+  padding: 0;
 }
 
-/* Phone: one full-width row per post (title, tag, date), instead of cards */
+#list-note.home-list .page-info {
+  font-size: 0.85rem;
+  margin: 0 0 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #eee;
+}
+
+#list-note.home-list .note-link {
+  display: block;
+}
+
+#list-note.home-list .note-link:hover {
+  transform: none;
+}
+
+#list-note.home-list .note-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 10px 8px;
+  border-radius: 0;
+  background-color: transparent;
+  border-bottom: 1px solid #eee;
+}
+
+#list-note.home-list .note-link:hover .note-item {
+  background-color: #f7f7f7;
+}
+
+#list-note.home-list .note-item p {
+  margin: 0;
+}
+
+#list-note.home-list .note-avatar {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  object-fit: cover;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1;
+  background-color: #eee;
+}
+
+#list-note.home-list .note-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+#list-note.home-list .note-item .note-tit {
+  flex: 1;
+  min-width: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #333;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#list-note.home-list .note-meta {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+#list-note.home-list .note-tag {
+  display: inline-flex;
+  flex: none;
+}
+
+#list-note.home-list .note-item .sub-txt {
+  flex: none;
+  width: 90px;
+  text-align: right;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+#list-note.home-list .note-item::after {
+  content: "\203A";
+  color: #c4c4c4;
+  font-size: 1.2rem;
+}
+
+#list-note.home-list .note-link:active .note-item {
+  background-color: #f6f6f6;
+}
+
+/* Phone: smaller intro, tighter rows */
 @media only screen and (max-width: 600px) {
   .home-intro h2 {
     font-size: 1.15rem;
@@ -1472,73 +1575,31 @@ button.btn-danger:hover {
     font-size: 0.92rem;
   }
 
-  #list-note.home-list {
-    background-color: transparent;
-    margin: 0;
-    padding: 0;
-  }
-
-  #list-note.home-list .page-info {
-    font-size: 0.85rem;
-    margin: 0 0 8px;
-    padding-bottom: 8px;
-    border-bottom: 1px solid #eee;
-  }
-
-  #list-note.home-list .note-link {
-    display: block;
-  }
-
-  #list-note.home-list .note-link:hover {
-    transform: none;
-  }
-
   #list-note.home-list .note-item {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-width: 0;
-    margin: 0;
-    padding: 13px 2px;
-    border-radius: 0;
-    background-color: transparent;
-    border-bottom: 1px solid #eee;
+    gap: 12px;
+    padding: 10px 2px;
   }
 
-  #list-note.home-list .note-item p {
-    margin: 0;
+  #list-note.home-list .note-avatar {
+    width: 44px;
+    height: 44px;
+    font-size: 18px;
   }
 
-  #list-note.home-list .note-item .note-tit {
-    flex: 1;
-    min-width: 0;
-    font-size: 1.05rem;
-    font-weight: 700;
-    color: #333;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+  /* Title on top, tag and date under it */
+  #list-note.home-list .note-body {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
   }
 
-  #list-note.home-list .note-tag {
-    display: inline-flex;
-    flex: none;
+  #list-note.home-list .note-meta {
+    gap: 8px;
   }
 
   #list-note.home-list .note-item .sub-txt {
-    flex: none;
-    font-size: 0.85rem;
-    white-space: nowrap;
-  }
-
-  #list-note.home-list .note-item::after {
-    content: "›";
-    color: #c4c4c4;
-    font-size: 1.2rem;
-  }
-
-  #list-note.home-list .note-link:active .note-item {
-    background-color: #f6f6f6;
+    width: auto;
+    text-align: left;
   }
 
   .home-tools .search-box button,
