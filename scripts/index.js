@@ -1016,9 +1016,14 @@ const setupGooglePhotosPanel = ({ textarea, onTextChange, initial = {}, onPictur
     status.textContent = text;
     status.className = `gp-status ${kind}`;
   };
+  const sourceLink = document.getElementById("gp-source");
   const showPicture = () => {
     current.hidden = !picture.thumbnail;
     if (picture.thumbnail) currentImg.src = `${picture.thumbnail}=s112-c`;
+    if (sourceLink) {
+      sourceLink.hidden = !picture.thumbnailSource;
+      if (picture.thumbnailSource) sourceLink.href = picture.thumbnailSource;
+    }
     if (onPictureChange) onPictureChange({ ...picture });
   };
   const resolveLink = async () => {
@@ -1038,6 +1043,44 @@ const setupGooglePhotosPanel = ({ textarea, onTextChange, initial = {}, onPictur
       return null;
     } finally {
       buttons.forEach((b) => (b.disabled = false));
+    }
+  };
+
+  // Google Photos can't be shown inside this page, so it opens in a window
+  // almost as big as the screen, next to the editor (a new tab on phones)
+  document.getElementById("gp-open").onclick = () => {
+    const url = "https://photos.google.com/";
+    if (window.innerWidth <= 600) {
+      window.open(url, "_blank", "noopener");
+      return;
+    }
+    const w = Math.round(screen.availWidth * 0.85);
+    const h = Math.round(screen.availHeight * 0.85);
+    const left = Math.round((screen.availWidth - w) / 2);
+    const top = Math.round((screen.availHeight - h) / 2);
+    const win = window.open(url, "google-photos", `popup,width=${w},height=${h},left=${left},top=${top}`);
+    if (win) {
+      win.opener = null;
+      win.focus();
+      say("Google Photos is open in a new window. Copy the share link, then come back and press Paste.");
+    } else {
+      window.open(url, "_blank", "noopener");
+    }
+  };
+
+  // Paste the copied share link without clicking into the box
+  document.getElementById("gp-paste").onclick = async () => {
+    try {
+      const text = (await navigator.clipboard.readText()).trim();
+      if (!text) {
+        say("Nothing copied yet. Copy the share link in Google Photos first.", "err");
+        return;
+      }
+      link.value = text;
+      say("Link pasted. Now use it as the post picture or insert it into the post.");
+    } catch (e) {
+      link.focus();
+      say("Your browser didn't allow pasting from here. Click the box and press Ctrl+V (or long-press, Paste).", "err");
     }
   };
 
@@ -1075,4 +1118,79 @@ const setupGooglePhotosPanel = ({ textarea, onTextChange, initial = {}, onPictur
   };
   showPicture();
   return picture;
+};
+
+// ---------- Post avatars ----------
+// Avatar at the start of each row (home and manage lists): the post's picture when the server sends
+// one (note.thumbnail), otherwise the first letter of the
+// title on a soft color that stays the same for each post.
+const AVATAR_COLORS = [
+  ["#fde2e4", "#b23a48"],
+  ["#dcebff", "#2b5c9e"],
+  ["#e2f2ea", "#2f6b4f"],
+  ["#fff1d6", "#9a6312"],
+  ["#ede7f6", "#5e3d99"],
+  ["#e0f4f4", "#1f6f75"],
+  ["#fce8d8", "#a0522d"],
+  ["#eef3d9", "#5a6b1f"],
+];
+const noteAvatar = (note) => {
+  if (note.thumbnail) {
+    const src = isGooglePhoto(note.thumbnail) ? `${note.thumbnail}=s112-c` : note.thumbnail;
+    const source = note.thumbnailSource ? encodeURIComponent(note.thumbnailSource) : "";
+    return `<img class="note-avatar" src="${src}" alt="" loading="lazy" data-source="${source}" data-letter="${encodeURIComponent(letterAvatar(note))}" onerror="avatarFailed(this)" />`;
+  }
+  return letterAvatar(note);
+};
+
+// A picture that no longer loads: ask for a fresh address once from its
+// Google Photos share link, otherwise show the letter instead
+const avatarFailed = async (img) => {
+  const source = img.dataset.source;
+  if (source && !img.dataset.retried) {
+    img.dataset.retried = "1";
+    try {
+      const { image } = await resolveGooglePhotos(decodeURIComponent(source));
+      img.src = `${image}=s112-c`;
+      return;
+    } catch (e) { }
+  }
+  img.outerHTML = decodeURIComponent(img.dataset.letter);
+};
+
+const letterAvatar = (note) => {
+  const title = String(note.title || "");
+  const letter = (title.match(/\p{L}/u) || [title.trim()[0] || "?"])[0].toUpperCase();
+  let hash = 0;
+  for (const ch of String(note._id || title)) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
+  const [bg, fg] = AVATAR_COLORS[hash % AVATAR_COLORS.length];
+  return `<span class="note-avatar" aria-hidden="true" style="background-color:${bg};color:${fg}">${letter}</span>`;
+};
+
+
+// Cover picture at the top of a post. Removed if it can't be shown, after
+// asking once for a fresh address from its Google Photos share link.
+const showPostCover = (holder, note) => {
+  holder.innerHTML = "";
+  holder.hidden = true;
+  if (!note || !note.thumbnail) return;
+  const size = "=w1600";
+  const img = document.createElement("img");
+  img.className = "post-cover";
+  img.alt = "";
+  img.src = isGooglePhoto(note.thumbnail) ? `${note.thumbnail}${size}` : note.thumbnail;
+  img.addEventListener("error", async () => {
+    if (note.thumbnailSource && !img.dataset.retried) {
+      img.dataset.retried = "1";
+      try {
+        const { image } = await resolveGooglePhotos(note.thumbnailSource);
+        img.src = `${image}${size}`;
+        return;
+      } catch (e) { }
+    }
+    holder.hidden = true;
+    img.remove();
+  });
+  holder.appendChild(img);
+  holder.hidden = false;
 };

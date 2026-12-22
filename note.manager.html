@@ -193,6 +193,8 @@
         const reAct = act && Number(act.action) === 1 ? 2 : 1;
         innerNote += `
           <li class="note-item manage-item">
+            ${noteAvatar(note)}
+            <div class="manage-body">
             <div class="manage-row">
               <a class="note-tit" href='/note.view.html?noteId=${note._id
           }&role=1'>${note.title}</a>
@@ -211,6 +213,7 @@
           }</span>
               <button class="link-btn manage-act" onclick="changeAction('${note._id}', ${reAct}, 
               ${act ? Number(act.action) : "null"})">${ACT[reAct]}</button>
+            </div>
             </div>
           </li>`;
       }

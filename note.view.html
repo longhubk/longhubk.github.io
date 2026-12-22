@@ -29,6 +29,7 @@
 
   <div class="container">
     <div class="article">
+      <div class="post-cover-box" id="post-cover" hidden></div>
       <div class="fx space-b" id="tit-box">
         <h1 id="tit"></h1>
       </div>
@@ -200,6 +201,7 @@
         }
 
         tit.innerHTML = note.title;
+        showPostCover(document.getElementById("post-cover"), note);
         if (
           note.countdown !== undefined &&
           note.countdown !== null &&
