@@ -120,8 +120,29 @@
     ];
     const noteAvatar = (note) => {
       if (note.thumbnail) {
-        return `<img class="note-avatar" src="${note.thumbnail}" alt="" loading="lazy" />`;
+        const src = isGooglePhoto(note.thumbnail) ? `${note.thumbnail}=s112-c` : note.thumbnail;
+        const source = note.thumbnailSource ? encodeURIComponent(note.thumbnailSource) : "";
+        return `<img class="note-avatar" src="${src}" alt="" loading="lazy" data-source="${source}" data-letter="${encodeURIComponent(letterAvatar(note))}" onerror="avatarFailed(this)" />`;
       }
+      return letterAvatar(note);
+    };
+
+    // A picture that no longer loads: ask for a fresh address once from its
+    // Google Photos share link, otherwise show the letter instead
+    const avatarFailed = async (img) => {
+      const source = img.dataset.source;
+      if (source && !img.dataset.retried) {
+        img.dataset.retried = "1";
+        try {
+          const { image } = await resolveGooglePhotos(decodeURIComponent(source));
+          img.src = `${image}=s112-c`;
+          return;
+        } catch (e) { }
+      }
+      img.outerHTML = decodeURIComponent(img.dataset.letter);
+    };
+
+    const letterAvatar = (note) => {
       const title = String(note.title || "");
       const letter = (title.match(/\p{L}/u) || [title.trim()[0] || "?"])[0].toUpperCase();
       let hash = 0;

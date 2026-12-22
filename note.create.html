@@ -62,6 +62,24 @@
         </div>
       </section>
 
+      <section class="edit-panel">
+        <h3 class="edit-panel-title">Picture from Google Photos</h3>
+        <p class="gp-hint">In Google Photos, open a photo, tap Share, then Create link, and paste the link here.</p>
+        <div class="gp-row">
+          <input id="gp-link" type="url" inputmode="url" autocomplete="off" placeholder="https://photos.app.goo.gl/..." />
+        </div>
+        <div class="gp-actions">
+          <button type="button" class="btn-secondary" id="gp-use">Use as post picture</button>
+          <button type="button" class="btn-secondary" id="gp-insert">Insert into post</button>
+        </div>
+        <p class="gp-status" id="gp-status" role="status"></p>
+        <div class="gp-current" id="gp-current" hidden>
+          <img class="note-avatar" id="gp-current-img" alt="Post picture" />
+          <span class="gp-current-label">Post picture</span>
+          <button type="button" class="link-btn" id="gp-remove">Remove</button>
+        </div>
+      </section>
+
       <div class="action-bar">
         <div class="action-right">
           <button class="btn-secondary" id="btn-cl" onclick="handleBtnClear()">Clear</button>
@@ -78,6 +96,10 @@
     const noteState = document.getElementById("note-state");
     const noteTag = document.getElementById("note-tag");
     const createBtn = document.getElementById("btn-ct");
+    const picture = setupGooglePhotosPanel({
+      textarea: txtField,
+      onTextChange: () => txtField.dispatchEvent(new Event("input")),
+    });
 
     const deleteCache = () => {
       localStorage.removeItem('SAVED_NEW_CONTENT');
@@ -96,7 +118,8 @@
         txtTitle.value,
         txtField.value,
         noteState.value,
-        noteTag.value
+        noteTag.value,
+        picture.thumbnail ? { thumbnail: picture.thumbnail, thumbnailSource: picture.thumbnailSource } : {}
       );
       createBtn.disabled = false;
       if (res.code === "00") {
