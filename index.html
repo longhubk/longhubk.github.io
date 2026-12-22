@@ -72,7 +72,7 @@
         su.innerHTML = `<a href="#" onclick='return logout()'>Exit</a>`;
       } else {
         lg.innerHTML = `<a href="/login.html">Log In</a>`;
-        su.innerHTML = `<a href="/signup.html">Sign Up</a>`;
+        su.innerHTML = `<a class="nav-cta" href="/signup.html">Sign Up</a>`;
       }
     })();
 
@@ -85,6 +85,10 @@
       const currentPage = page ? page : 1;
       const listNote = await getListNote(currentPage, keyword);
       let innerNote = getPageInfo(countNote, currentPage);
+      if (getListStyle() === "timeline") {
+        ln.innerHTML = innerNote + renderTimeline(listNote);
+        return;
+      }
       for (const note of listNote) {
         innerNote += `<a class="note-link" href='/note.view.html?noteId=${note._id}'><li class="note-item">
           <p class="note-tit" >${note.title
@@ -99,6 +103,26 @@
       ln.innerHTML = innerNote;
     };
 
+    // Timeline style: posts grouped by month, the day on the left
+    const renderTimeline = (listNote = []) => {
+      let html = "";
+      let month = "";
+      for (const note of listNote) {
+        const [d, m, y] = dateVNFormat(note.created_at).split("/");
+        const key = `${m}/${y}`;
+        if (key !== month) {
+          html += `${month ? "</ul>" : ""}<h4 class="tl-month">Tháng ${key}</h4><ul class="tl-list">`;
+          month = key;
+        }
+        html += `<li><a class="tl-item" href='/note.view.html?noteId=${note._id}'>
+          <span class="tl-day"><b>${d}</b><small>th${m}</small></span>
+          <span class="tl-title">${note.title}</span>
+          ${note.tag && note.tag.name ? `<span class="tag-pill">${note.tag.name}</span>` : ""}
+        </a></li>`;
+      }
+      return html + (month ? "</ul>" : "");
+    };
+
     const randomNote = async () => {
       const randomNote = await getRandomNote();
       console.log({ randomNote });
@@ -107,6 +131,7 @@
 
     (async () => {
       server_url = await getServerUrl();
+      await loadSiteLook();
       await renderListNote(keyword);
       injectSearch(keyword);
       getFooter();

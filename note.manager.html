@@ -52,6 +52,24 @@
       <button class="btn-secondary" onclick="randomNote()">Random</button>
       <button class="btn-secondary" id="btn-state" onClick="insertParam('state', '2')">Hidden</button>
     </div>
+    <div class="look-panel" aria-label="Site look for every visitor">
+      <span class="look-title">Site look <small>(everyone sees this)</small></span>
+      <div class="look-row">
+        <span class="look-label">Header</span>
+        <div class="seg" id="seg-theme">
+          <button data-val="white" onclick="setLook('theme', 'white')">White</button>
+          <button data-val="gray" onclick="setLook('theme', 'gray')">Gray</button>
+        </div>
+      </div>
+      <div class="look-row">
+        <span class="look-label">Home list</span>
+        <div class="seg" id="seg-list">
+          <button data-val="list" onclick="setLook('list', 'list')">List</button>
+          <button data-val="timeline" onclick="setLook('list', 'timeline')">Timeline</button>
+        </div>
+      </div>
+      <span class="look-status" id="look-status" role="status"></span>
+    </div>
     <div id="list-tag" class="fx wr">Loading Tag...</div>
     <div id="list-pin">Loading Pin...</div>
     <ul id="list-note" class="manage-list">
@@ -62,6 +80,30 @@
   </div>
   <div class="footer"></div>
   <script type="text/javascript">
+    // Appearance switches: saved in this browser, applied right away
+    const markLook = () => {
+      for (const [id, val] of [["seg-theme", getTheme()], ["seg-list", getListStyle()]]) {
+        document.querySelectorAll(`#${id} button`).forEach((b) => {
+          b.classList.toggle("on", b.dataset.val === val);
+          b.setAttribute("aria-pressed", b.dataset.val === val);
+        });
+      }
+    };
+    const setLook = async (what, val) => {
+      const status = document.getElementById("look-status");
+      const buttons = document.querySelectorAll(".look-panel .seg button");
+      buttons.forEach((b) => (b.disabled = true));
+      status.className = "look-status";
+      status.textContent = "Saving...";
+      const res = await saveSiteLook({ [what]: val });
+      buttons.forEach((b) => (b.disabled = false));
+      markLook();
+      status.className = `look-status ${res.ok ? "ok" : "err"}`;
+      status.textContent = res.ok ? "Saved for everyone" : res.msg;
+    };
+    markLook();
+    loadSiteLook().then(markLook);
+
     const ln = document.getElementById("list-note");
     const pg = document.getElementById("pagination");
     const bs = document.getElementById("bs");
