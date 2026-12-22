@@ -71,11 +71,13 @@
 
       <section class="edit-panel">
         <h3 class="edit-panel-title">Picture from Google Photos</h3>
-        <p class="gp-hint">In Google Photos, open a photo, tap Share, then Create link, and paste the link here.</p>
+        <p class="gp-hint">Open Google Photos, pick a photo, tap Share, then Create link, and paste the link here.</p>
         <div class="gp-row">
           <input id="gp-link" type="url" inputmode="url" autocomplete="off" placeholder="https://photos.app.goo.gl/..." />
+          <button type="button" class="btn-secondary" id="gp-paste">Paste</button>
         </div>
         <div class="gp-actions">
+          <button type="button" class="btn-secondary gp-open" id="gp-open">&#8599; Open Google Photos</button>
           <button type="button" class="btn-secondary" id="gp-use">Use as post picture</button>
           <button type="button" class="btn-secondary" id="gp-insert">Insert into post</button>
         </div>
@@ -83,6 +85,7 @@
         <div class="gp-current" id="gp-current" hidden>
           <img class="note-avatar" id="gp-current-img" alt="Post picture" />
           <span class="gp-current-label">Post picture</span>
+          <a class="link-btn gp-source" id="gp-source" target="_blank" rel="noopener" hidden>View in Google Photos</a>
           <button type="button" class="link-btn" id="gp-remove">Remove</button>
         </div>
       </section>
