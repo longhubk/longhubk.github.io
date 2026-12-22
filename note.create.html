@@ -13,6 +13,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;700&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&display=swap" rel="stylesheet">
   <link rel="shortcut icon" href="assets/vsb_icon_logo_4.png" />
+  <script src="scripts/remarkable.js" type="text/javascript"></script>
   <script src="scripts/axios.js" type="text/javascript"></script>
   <script src="scripts/index.js" type="text/javascript"></script>
   <script src="scripts/auth.js" type="text/javascript"></script>
@@ -30,8 +31,17 @@
       <div class="edit-head">
         <textarea id="txt-title" class="title-input" rows="1" placeholder="Title" autofocus></textarea>
       </div>
+      <div class="editor-toolbar">
+        <div class="editor-tabs" role="tablist">
+          <button class="editor-tab active" id="tab-write" role="tab" onclick="showTab('write')">Write</button>
+          <button class="editor-tab" id="tab-preview" role="tab" onclick="showTab('preview')">Preview</button>
+        </div>
+        <button class="link-btn" id="emoji-toggle" onclick="toggleEmoji()">&#128578; Emoji</button>
+      </div>
+      <div class="emoji-list" id="emojiList" hidden></div>
       <div class="editor-box">
         <textarea id="txt-content" rows="20" placeholder="Write your post in Markdown..."></textarea>
+        <div id="txt-preview" hidden></div>
       </div>
 
       <section class="edit-panel">
@@ -63,6 +73,7 @@
   <div class="footer"></div>
   <script type="text/javascript">
     const txtField = document.getElementById("txt-content");
+    const txtPreview = document.getElementById("txt-preview");
     const txtTitle = document.getElementById("txt-title");
     const noteState = document.getElementById("note-state");
     const noteTag = document.getElementById("note-tag");
@@ -98,6 +109,23 @@
       }
     };
 
+
+    // Write / Preview tabs, same as the edit page
+    const showTab = (tab) => {
+      const preview = tab === "preview";
+      if (preview) {
+        txtPreview.innerHTML = renderNote(txtField.value);
+      }
+      txtField.hidden = preview;
+      txtPreview.hidden = !preview;
+      document.getElementById("tab-write").classList.toggle("active", !preview);
+      document.getElementById("tab-preview").classList.toggle("active", preview);
+    };
+
+    const toggleEmoji = () => {
+      const list = document.getElementById("emojiList");
+      list.hidden = !list.hidden;
+    };
 
     // Let the title box grow with long titles instead of cutting them off
     const fitTitle = () => {
@@ -173,6 +201,7 @@ Tối nay làm cái quần gì?
 Tôi ăn: _
 
 Tôi ngủ lúc _ giờ`;
+      loadEmojis(txtField);
     })();
   </script>
 </body>
