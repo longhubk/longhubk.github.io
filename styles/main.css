@@ -260,26 +260,50 @@ img[alt="img1"] {
   color: #7bc043;
 }
 
+/* Pager: small outlined number buttons, the current page filled */
 #pagination {
-  margin: 4rem 0;
+  margin: 2.5rem 0 1.5rem;
   justify-content: center;
+  align-items: center;
+  gap: 6px;
 }
 
-#pagination div {
-  margin: 0.5rem;
+#pagination .pg-btn {
+  min-width: 36px;
+  height: 36px;
+  padding: 0 10px;
+  font-size: 15px;
+  line-height: 1;
+  color: #444;
+  background-color: #fff;
+  border: 1px solid #d0d7de;
+  border-radius: 8px;
 }
 
-#pagination div button {
-  height: 50px;
-  width: 50px;
-  padding: 10px;
-  font-size: 1rem;
+#pagination .pg-btn:hover {
+  transform: none;
+  color: #fff;
+  background-color: #6e6e6e;
+  border-color: #6e6e6e;
 }
 
-#current-page {
-  color: rgb(82, 82, 82);
-  border: grey;
-  pointer-events: none;
+#pagination .pg-arrow {
+  font-size: 20px;
+}
+
+#pagination .pg-cur,
+#pagination .pg-cur:hover {
+  color: #fff;
+  font-weight: 700;
+  background-color: #6e6e6e;
+  border-color: #6e6e6e;
+  cursor: default;
+}
+
+#pagination .pg-gap {
+  min-width: 16px;
+  text-align: center;
+  color: #999;
 }
 
 .hidden-page {
@@ -1382,5 +1406,171 @@ button.btn-danger:hover {
 @keyframes server-spin {
   to {
     transform: rotate(360deg);
+  }
+}
+
+/* ---------- Home page ---------- */
+
+.home-intro h2 {
+  margin-bottom: 0.4rem;
+}
+
+.home-intro p {
+  margin-top: 0;
+  color: #555;
+}
+
+/* Search and Random share one row */
+.home-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 1rem 0;
+}
+
+.home-tools .search-box {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+.home-tools .search-box input {
+  margin-right: 8px;
+  height: 40px;
+  padding: 0 12px;
+  box-sizing: border-box;
+  border-radius: 8px;
+}
+
+.home-tools .search-box button,
+.home-tools .random-btn {
+  flex: none;
+  height: 40px;
+  padding: 0 14px;
+  font-size: 15px;
+  border-radius: 8px;
+  white-space: nowrap;
+}
+
+.home-tools .search-box button:hover,
+.home-tools .random-btn:hover {
+  transform: none;
+}
+
+/* The tag only shows in the phone list below */
+#list-note.home-list .note-tag {
+  display: none;
+}
+
+/* Phone: one full-width row per post (title, tag, date), instead of cards */
+@media only screen and (max-width: 600px) {
+  .home-intro h2 {
+    font-size: 1.15rem;
+  }
+
+  .home-intro p {
+    font-size: 0.92rem;
+  }
+
+  #list-note.home-list {
+    background-color: transparent;
+    margin: 0;
+    padding: 0;
+  }
+
+  #list-note.home-list .page-info {
+    font-size: 0.85rem;
+    margin: 0 0 8px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #eee;
+  }
+
+  #list-note.home-list .note-link {
+    display: block;
+  }
+
+  #list-note.home-list .note-link:hover {
+    transform: none;
+  }
+
+  #list-note.home-list .note-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    margin: 0;
+    padding: 13px 2px;
+    border-radius: 0;
+    background-color: transparent;
+    border-bottom: 1px solid #eee;
+  }
+
+  #list-note.home-list .note-item p {
+    margin: 0;
+  }
+
+  #list-note.home-list .note-item .note-tit {
+    flex: 1;
+    min-width: 0;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #333;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  #list-note.home-list .note-tag {
+    display: inline-flex;
+    flex: none;
+  }
+
+  #list-note.home-list .note-item .sub-txt {
+    flex: none;
+    font-size: 0.85rem;
+    white-space: nowrap;
+  }
+
+  #list-note.home-list .note-item::after {
+    content: "›";
+    color: #c4c4c4;
+    font-size: 1.2rem;
+  }
+
+  #list-note.home-list .note-link:active .note-item {
+    background-color: #f6f6f6;
+  }
+
+  .home-tools .search-box button,
+  .home-tools .random-btn {
+    padding: 0 12px;
+  }
+
+  /* Search shows only a magnifier on phones, to leave room for typing */
+  .home-tools .search-box button {
+    width: 44px;
+    padding: 0;
+    font-size: 0;
+  }
+
+  .home-tools .search-box button::before {
+    content: "\01F50D";
+    font-size: 16px;
+  }
+}
+
+/* Very narrow phones: tighter pager so it fits on one line */
+@media only screen and (max-width: 360px) {
+  #pagination {
+    gap: 3px;
+  }
+
+  #pagination .pg-btn {
+    min-width: 30px;
+    padding: 0 6px;
+  }
+
+  #pagination .pg-gap {
+    min-width: 12px;
   }
 }
