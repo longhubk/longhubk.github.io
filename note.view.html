@@ -213,9 +213,11 @@
             setCountdown(countDownDate, blg);
           } else {
             blg.innerHTML = renderNote(note.content);
+            watchGooglePhotos(blg);
           }
         } else {
           blg.innerHTML = renderNote(note.content);
+          watchGooglePhotos(blg);
         }
         if (isLogin) {
           const cmtBox = document.getElementById("i-cmt");

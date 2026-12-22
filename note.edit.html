@@ -70,6 +70,24 @@
       </section>
 
       <section class="edit-panel">
+        <h3 class="edit-panel-title">Picture from Google Photos</h3>
+        <p class="gp-hint">In Google Photos, open a photo, tap Share, then Create link, and paste the link here.</p>
+        <div class="gp-row">
+          <input id="gp-link" type="url" inputmode="url" autocomplete="off" placeholder="https://photos.app.goo.gl/..." />
+        </div>
+        <div class="gp-actions">
+          <button type="button" class="btn-secondary" id="gp-use">Use as post picture</button>
+          <button type="button" class="btn-secondary" id="gp-insert">Insert into post</button>
+        </div>
+        <p class="gp-status" id="gp-status" role="status"></p>
+        <div class="gp-current" id="gp-current" hidden>
+          <img class="note-avatar" id="gp-current-img" alt="Post picture" />
+          <span class="gp-current-label">Post picture</span>
+          <button type="button" class="link-btn" id="gp-remove">Remove</button>
+        </div>
+      </section>
+
+      <section class="edit-panel">
         <h3 class="edit-panel-title">Attachments</h3>
         <div class="attach-row">
           <label class="custom-file-label" for="txt-audio">Choose audio</label>
@@ -106,6 +124,7 @@
     const updateBtn = document.getElementById("btn-ud");
     const deleteBtn = document.getElementById("btn-dl");
     let note;
+    let picture = { thumbnail: "", thumbnailSource: "" };
     const noteId = getQueryParam("noteId");
 
     const update = async () => {
@@ -114,6 +133,8 @@
         content: txtField.value,
         state: noteState.value,
         tag: noteTag.value,
+        thumbnail: picture.thumbnail,
+        thumbnailSource: picture.thumbnailSource,
       };
       if (txtDate.value !== undefined && txtDate.value !== null) {
         updateData.countdown = txtDate.value;
@@ -239,6 +260,11 @@
       txtPreview.innerHTML = renderNote(txtField.value);
 
       loadEmojis(txtField);
+      picture = setupGooglePhotosPanel({
+        textarea: txtField,
+        initial: note,
+        onTextChange: () => txtField.dispatchEvent(new Event("input")),
+      });
       getFooter();
     })();
   </script>

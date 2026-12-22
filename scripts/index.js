@@ -650,13 +650,13 @@ const updateNote = async (updateData, oldData) => {
   }
 };
 
-const createNote = async (title, content, state = 0, tag) => {
+const createNote = async (title, content, state = 0, tag, extra = {}) => {
   const oldTK = localStorage.getItem("token");
   if (oldTK) {
     try {
       const data = await axios.post(
         `${server_url}/note/`,
-        { title, content, state, tag },
+        { title, content, state, tag, ...extra },
         { headers: { Authorization: `Bearer ${oldTK}` } }
       );
       return data.data;
@@ -953,3 +953,126 @@ const dateTimeVNFormat = (date) => {
   const d = new Date(date);
   return `${d.toLocaleDateString('vi-VN')} ${d.toLocaleTimeString('vi-VN')} `
 }
+
+
+// ---------- Pictures from Google Photos ----------
+// The blog keeps only the picture's address on Google's image server
+// (googleusercontent.com) and the share link it came from; the server turns a
+// share link into that address. A size is added when showing it ("=w1200",
+// "=s112-c" for a square crop).
+const isGooglePhoto = (url) => {
+  try {
+    const u = new URL(url);
+    return u.protocol === "https:" && /(^|\.)googleusercontent\.com$/.test(u.hostname);
+  } catch (e) {
+    return false;
+  }
+};
+
+const resolveGooglePhotos = async (shareUrl) => {
+  const url = await getServerUrl();
+  const res = await axios.get(`${url}/image/resolve`, { params: { url: shareUrl }, timeout: 20000 });
+  if (res.data.code === "00") return res.data.msg;
+  throw Error(String(res.data.msg).replace(/^Error: /, ""));
+};
+
+// Picture inside a post: the share link rides along after "#gp=" so a page
+// can ask for a fresh address if Google ever moves the picture
+const googlePhotoMarkdown = (image, shareUrl) =>
+  `![](${image}=w1200#gp=${encodeURIComponent(shareUrl)})`;
+
+const watchGooglePhotos = (root) => {
+  if (!root) return;
+  root.querySelectorAll("img").forEach((img) => {
+    const src = img.getAttribute("src") || "";
+    const m = src.match(/=([\w-]+)#gp=(.+)$/);
+    if (!m) return;
+    const retry = async () => {
+      if (img.dataset.gpRetried) return;
+      img.dataset.gpRetried = "1";
+      try {
+        const { image } = await resolveGooglePhotos(decodeURIComponent(m[2]));
+        img.src = `${image}=${m[1]}#gp=${m[2]}`;
+      } catch (e) {
+        console.log("picture not found again");
+      }
+    };
+    img.addEventListener("error", retry);
+    if (img.complete && img.naturalWidth === 0) retry();
+  });
+};
+
+// Editor panel (new note and edit pages): paste a share link, then use it as
+// the post's picture or put it in the post
+const setupGooglePhotosPanel = ({ textarea, onTextChange, initial = {}, onPictureChange }) => {
+  const link = document.getElementById("gp-link");
+  const status = document.getElementById("gp-status");
+  const current = document.getElementById("gp-current");
+  const currentImg = document.getElementById("gp-current-img");
+  const buttons = document.querySelectorAll(".gp-actions button");
+  const picture = { thumbnail: initial.thumbnail || "", thumbnailSource: initial.thumbnailSource || "" };
+
+  const say = (text, kind = "") => {
+    status.textContent = text;
+    status.className = `gp-status ${kind}`;
+  };
+  const showPicture = () => {
+    current.hidden = !picture.thumbnail;
+    if (picture.thumbnail) currentImg.src = `${picture.thumbnail}=s112-c`;
+    if (onPictureChange) onPictureChange({ ...picture });
+  };
+  const resolveLink = async () => {
+    const share = link.value.trim();
+    if (!share) {
+      say("Paste a Google Photos share link first.", "err");
+      return null;
+    }
+    buttons.forEach((b) => (b.disabled = true));
+    say("Getting the picture from Google Photos...");
+    try {
+      const res = await resolveGooglePhotos(share);
+      say("");
+      return res;
+    } catch (e) {
+      say(e.message || "Could not get the picture from this link.", "err");
+      return null;
+    } finally {
+      buttons.forEach((b) => (b.disabled = false));
+    }
+  };
+
+  document.getElementById("gp-use").onclick = async () => {
+    const res = await resolveLink();
+    if (!res) return;
+    picture.thumbnail = res.image;
+    picture.thumbnailSource = res.source;
+    showPicture();
+    say("Post picture set. It is saved when you create or update the post.", "ok");
+  };
+  document.getElementById("gp-insert").onclick = async () => {
+    const res = await resolveLink();
+    if (!res) return;
+    const md = googlePhotoMarkdown(res.image, res.source);
+    const start = textarea.selectionStart ?? textarea.value.length;
+    const end = textarea.selectionEnd ?? start;
+    const before = textarea.value.slice(0, start);
+    const after = textarea.value.slice(end);
+    // Own paragraph, so the picture sits on its own line in the post
+    const padBefore = !before || before.endsWith("\n\n") ? "" : before.endsWith("\n") ? "\n" : "\n\n";
+    const padAfter = after.startsWith("\n\n") ? "" : after.startsWith("\n") ? "\n" : "\n\n";
+    textarea.value = `${before}${padBefore}${md}${padAfter}${after}`;
+    const caret = (before + padBefore + md + padAfter).length;
+    textarea.setSelectionRange(caret, caret);
+    if (onTextChange) onTextChange();
+    say("Picture added to the post.", "ok");
+    link.value = "";
+  };
+  document.getElementById("gp-remove").onclick = () => {
+    picture.thumbnail = "";
+    picture.thumbnailSource = "";
+    showPicture();
+    say("Post picture removed. It is saved when you create or update the post.", "ok");
+  };
+  showPicture();
+  return picture;
+};
