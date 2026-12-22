@@ -283,31 +283,32 @@ const getQueryParam = (param) => {
   return params[param];
 };
 
+// Pager: "< 1 ... 4 5 6 ... 8 >": first and last page always shown, a few pages
+// around the current one, and "…" where pages are skipped.
 const createPageItem = async (countNote, page = 1) => {
-  let itemPages = "";
-  const templateBtn = (numPage, display, isHidden = false) =>
-    `<div ${isHidden ? 'class="hidden-page"' : ""}><button ${Number(numPage) === Number(page) ? 'id="current-page"' : ""
-    } onclick="insertParam('page', ${numPage})">${display}</button></div>`;
-  let maxPage = 1;
-  for (let i = 0; i < countNote; i += perPage) {
-    const numPage = +(i > 0 ? i / perPage : i) + 1;
-    const isHidden =
-      Number(numPage) > Number(page + deltaPage) ||
-      Number(numPage) < Number(page - deltaPage);
-    itemPages += templateBtn(numPage, numPage, isHidden);
-    maxPage = numPage;
-  }
-  if (page > 1) {
-    itemPages = templateBtn(+page - 1, "<img src='assets/vsb_icon_prev.png' class='icon30' alt='<' />") + itemPages;
-  }
-  if (page < maxPage) {
-    itemPages =
-      itemPages + templateBtn(+page + 1, "<img src='assets/vsb_icon_next.png' class='icon30' alt='>' />") + templateBtn(maxPage, "<img src='assets/vsb_icon_last.png' class='icon30' alt='>>' />");
-  }
-  if (page > deltaPage) {
-    itemPages = templateBtn(1, "<img src='assets/vsb_icon_first.png' class='icon30' alt='<<' />") + itemPages;
-  }
-  return itemPages;
+  const current = Number(page) || 1;
+  const maxPage = Math.max(1, Math.ceil(countNote / perPage));
+  const btn = (numPage, display, label, extraClass = "") =>
+    `<button class="pg-btn ${extraClass}" aria-label="${label}" onclick="insertParam('page', ${numPage})">${display}</button>`;
+  const num = (n) =>
+    n === current
+      ? `<button class="pg-btn pg-cur" id="current-page" aria-current="page" disabled>${n}</button>`
+      : btn(n, n, `Page ${n}`);
+  const gap = `<span class="pg-gap" aria-hidden="true">&hellip;</span>`;
+  // fewer numbers on a phone so the pager stays on one line
+  const delta = window.innerWidth <= 600 ? 1 : deltaPage;
+
+  let html = "";
+  if (current > 1) html += btn(current - 1, "&lsaquo;", "Previous page", "pg-arrow");
+  html += num(1);
+  const from = Math.max(2, current - delta);
+  const to = Math.min(maxPage - 1, current + delta);
+  if (from > 2) html += gap;
+  for (let n = from; n <= to; n++) html += num(n);
+  if (to < maxPage - 1) html += gap;
+  if (maxPage > 1) html += num(maxPage);
+  if (current < maxPage) html += btn(current + 1, "&rsaquo;", "Next page", "pg-arrow");
+  return html;
 };
 
 const checkIsLogin = async () => {
@@ -840,9 +841,9 @@ const addMangerNav = (username) => {
 };
 
 const getPageInfo = (countNote, currentPage) =>
-  `<p class="sub-txt">All: ${countNote} - Page: ${currentPage}/${Math.ceil(
+  `<p class="sub-txt page-info">${countNote} posts &middot; page ${currentPage} of ${Math.max(1, Math.ceil(
     countNote / perPage
-  )}</p>`;
+  ))}</p>`;
 
 const getAdminRandomNote = async () => {
   try {
