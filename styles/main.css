@@ -27,7 +27,7 @@ body {
   max-width: var(--page-width);
   margin: 1rem auto;
   /* Same side padding as the header, so text lines up with the logo */
-  padding: 0 20px 65px;
+  padding: 0 20px 24px;
   box-sizing: border-box;
 }
 
@@ -1370,7 +1370,7 @@ button.btn-danger:hover {
 /* Notice shown while the sleeping backend wakes up */
 #server-notice {
   position: fixed;
-  top: 75px;
+  top: 55px;
   left: 0;
   right: 0;
   z-index: 999;
@@ -1573,4 +1573,280 @@ button.btn-danger:hover {
   #pagination .pg-gap {
     min-width: 12px;
   }
+}
+
+/* ---------- Header and footer themes ----------
+   Default "white": white header with a thin line, gray Sign up button,
+   one quiet line of footer at the end of the page.
+   "gray" (chosen on the note manager page): the slim gray bar. */
+
+body {
+  padding-top: 54px;
+}
+
+#nav {
+  min-height: 54px;
+  padding: 0 20px;
+  background-color: rgba(255, 255, 255, 0.97);
+  border-bottom: 1px solid #e6e6e6;
+}
+
+#logo {
+  width: auto;
+  height: 32px;
+  display: block;
+}
+
+#nav ul {
+  align-items: center;
+  gap: 16px;
+}
+
+#nav ul li {
+  margin-right: 0;
+}
+
+#nav ul li:empty {
+  display: none;
+}
+
+#nav ul li a {
+  color: #555;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+#nav ul li a:hover {
+  color: #222;
+}
+
+#nav ul li a.nav-cta {
+  display: inline-block;
+  padding: 6px 12px;
+  color: #fff;
+  background-color: #6e6e6e;
+  border-radius: 8px;
+}
+
+#nav ul li a.nav-cta:hover {
+  background-color: #5a5a5a;
+}
+
+/* Footer: a plain line at the end of the page, no longer a bar that slides up */
+.footer,
+.footer.show {
+  position: static;
+  transform: none;
+  transition: none;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  padding: 16px 20px;
+  font-size: 13px;
+  color: #999;
+  background-color: transparent;
+  border-top: 1px solid #e6e6e6;
+}
+
+.footer:empty {
+  display: none;
+}
+
+.footer a,
+.footer .footer-copy {
+  margin: 0;
+  font-size: 13px;
+}
+
+.footer a {
+  color: #666;
+}
+
+.footer a:hover {
+  color: #222;
+}
+
+/* Keep the footer at the bottom on short pages */
+.container {
+  min-height: calc(100vh - 54px - 70px);
+}
+
+/* Gray theme */
+[data-theme="gray"] #nav {
+  background-color: #6e6e6e;
+  border-bottom-color: #6e6e6e;
+}
+
+[data-theme="gray"] #nav ul li a {
+  color: #fff;
+  opacity: 0.92;
+}
+
+[data-theme="gray"] #nav ul li a:hover {
+  opacity: 1;
+}
+
+[data-theme="gray"] #nav ul li a.nav-cta {
+  opacity: 1;
+  padding: 4px 12px;
+  background-color: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  border-radius: 999px;
+}
+
+[data-theme="gray"] .footer {
+  color: #eee;
+  background-color: #6e6e6e;
+  border-top-color: #6e6e6e;
+}
+
+[data-theme="gray"] .footer a {
+  color: #fff;
+}
+
+[data-theme="gray"] .footer .footer-copy {
+  opacity: 0.75;
+}
+
+/* ---------- Timeline style for the home list ---------- */
+
+[data-list="timeline"] #list-note.home-list {
+  background-color: transparent;
+  margin: 0;
+  padding: 0;
+}
+
+.tl-month {
+  margin: 1.2rem 0 0.4rem;
+  font-size: 0.8rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #999;
+}
+
+.tl-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 14px;
+  border-left: 2px solid #e3e3e3;
+}
+
+.tl-list li {
+  position: relative;
+}
+
+.tl-list li::before {
+  content: "";
+  position: absolute;
+  left: -21px;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  margin-top: -7px;
+  border-radius: 50%;
+  background-color: #fff;
+  border: 2px solid #808b94;
+}
+
+.tl-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 4px 9px 12px;
+  border-radius: 8px;
+}
+
+.tl-item:hover {
+  background-color: #f6f6f6;
+}
+
+.tl-day {
+  width: 38px;
+  flex: none;
+  text-align: center;
+  line-height: 1;
+}
+
+.tl-day b {
+  display: block;
+  font-size: 1.25rem;
+  color: #333;
+}
+
+.tl-day small {
+  font-size: 0.7rem;
+  color: #999;
+}
+
+.tl-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #333;
+  overflow-wrap: anywhere;
+}
+
+[data-list="timeline"] #list-note .page-info {
+  margin-bottom: 0;
+}
+
+/* ---------- Appearance switches on the note manager page ---------- */
+
+.look-panel {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+  margin: 0.5rem 0 1rem;
+  padding: 10px 12px;
+  border: 1px solid #e5e5e5;
+  border-radius: 8px;
+  background-color: #fafafa;
+}
+
+.look-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.look-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: #555;
+}
+
+.seg {
+  display: inline-flex;
+  border: 1px solid #d0d7de;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.seg button {
+  height: 30px;
+  padding: 0 12px;
+  font-size: 13px;
+  color: #4a5560;
+  background-color: #fff;
+  border: none;
+  border-radius: 0;
+}
+
+.seg button + button {
+  border-left: 1px solid #d0d7de;
+}
+
+.seg button:hover {
+  transform: none;
+  background-color: #f0f0f0;
+}
+
+.seg button.on,
+.seg button.on:hover {
+  color: #fff;
+  font-weight: 700;
+  background-color: #6e6e6e;
 }

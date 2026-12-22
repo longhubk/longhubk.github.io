@@ -1,3 +1,15 @@
+// Look of the site, chosen on the note manager page and kept in this browser:
+// header/footer theme ("white" or "gray") and home list style ("list" or "timeline").
+const THEME_KEY = "VSB_THEME";
+const LIST_KEY = "VSB_LIST";
+const getTheme = () => (localStorage.getItem(THEME_KEY) === "gray" ? "gray" : "white");
+const getListStyle = () => (localStorage.getItem(LIST_KEY) === "timeline" ? "timeline" : "list");
+const applyLook = () => {
+  document.documentElement.dataset.theme = getTheme();
+  document.documentElement.dataset.list = getListStyle();
+};
+applyLook();
+
 let server_url = localStorage.getItem("server_url");
 const FALLBACK_URLS = [
   "https://crud-blog.onrender.com",
@@ -246,6 +258,7 @@ const getFooter = () => {
   footer.innerHTML = `
     <a class="mr-1" href="https://github.com/longhubk">Github</a>
     <a class="mr-1" href="https://www.youtube.com/channel/UC8fMajduEZycJJfdyLNhYdg">Youtube</a>
+    <span class="footer-copy">&copy; ${new Date().getFullYear()} VSB</span>
     <button onclick="goToDown()" class="scroll-btn" id="down-btn" title="Go to down">
       <img src="assets/vsb_icon_down.png" class="icon30" alt="v" />
     </button>
