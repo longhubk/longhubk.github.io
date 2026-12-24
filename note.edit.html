@@ -31,9 +31,15 @@
   </div>
   <div class="container">
     <div class="edit-page">
+      <!-- Start a fresh post from here (this page opens on your latest post) -->
+      <div class="edit-top" style="display: flex; justify-content: flex-end; gap: 8px;">
+        <button class="btn-secondary" style="padding: 8px 16px; font-size: 14px; font-weight: 600; border-radius: 6px;"
+          onClick="viewNote()">View post</button>
+        <button class="btn-primary" id="btn-new-post" style="padding: 8px 16px; font-size: 14px; font-weight: 600; border-radius: 6px;"
+          onclick="redirect('/note.create.html?new=1')">+ New post</button>
+      </div>
       <div class="edit-head">
         <textarea id="txt-title" class="title-input" rows="1" placeholder="Title"></textarea>
-        <button class="btn-secondary" onClick="viewNote()">View post</button>
       </div>
 
       <div class="editor-toolbar">
@@ -157,9 +163,13 @@
       }
     };
 
+    // Unsaved edits are kept per post, so a draft of one post never shows
+    // up when another post is opened
+    const DRAFT_CONTENT_KEY = `SAVED_EDIT_CONTENT_${noteId}`;
+    const DRAFT_TITLE_KEY = `SAVED_EDIT_TITLE_${noteId}`;
     const deleteCache = () => {
-      localStorage.removeItem('SAVED_EDIT_CONTENT');
-      localStorage.removeItem('SAVED_EDIT_TITLE');
+      localStorage.removeItem(DRAFT_CONTENT_KEY);
+      localStorage.removeItem(DRAFT_TITLE_KEY);
     }
 
     const handleBtnClear = () => {
@@ -233,12 +243,12 @@
 
     txtTitle.addEventListener("input", (event) => {
       const changedValue = event.target.value;
-      localStorage.setItem('SAVED_EDIT_TITLE', changedValue);
+      localStorage.setItem(DRAFT_TITLE_KEY, changedValue);
     });
 
     txtField.addEventListener("input", (event) => {
       const changedValue = event.target.value;
-      localStorage.setItem('SAVED_EDIT_CONTENT', changedValue);
+      localStorage.setItem(DRAFT_CONTENT_KEY, changedValue);
 
       txtPreview.innerHTML = renderNote(txtField.value);
     });
@@ -247,8 +257,8 @@
       await isLogin();
       note = await getAdminNote(noteId);
 
-      savedContent = localStorage.getItem('SAVED_EDIT_CONTENT');
-      savedTitle = localStorage.getItem('SAVED_EDIT_TITLE');
+      savedContent = localStorage.getItem(DRAFT_CONTENT_KEY);
+      savedTitle = localStorage.getItem(DRAFT_TITLE_KEY);
 
       txtTitle.value = savedTitle ? savedTitle : note.title;
       fitTitle();

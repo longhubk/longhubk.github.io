@@ -176,8 +176,35 @@
       localStorage.setItem('SAVED_NEW_CONTENT', changedValue);
     });
 
+    // Opening New Note goes to your latest post, ready to edit; its
+    // "+ New post" button comes back here with ?new=1 for a fresh one.
+    // An unfinished new-post draft stays here so it isn't hidden.
+    const editPage = document.querySelector(".edit-page");
+    const hasNewDraft = () =>
+      !!(localStorage.getItem("SAVED_NEW_CONTENT") || localStorage.getItem("SAVED_NEW_TITLE"));
+    const wantsLatest = !getQueryParam("new") && !hasNewDraft();
+    if (wantsLatest) editPage.style.visibility = "hidden";
+
+    const openLatestNote = async () => {
+      try {
+        const res = await axios.get(`${server_url}/note/page-ad/1`, {
+          headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
+        });
+        const latest = res.data.code === "00" && res.data.msg && res.data.msg[0];
+        if (latest) {
+          window.location.replace(`/note.edit.html?noteId=${latest._id}`);
+          return true;
+        }
+      } catch (e) {
+        console.log("latest note not found", e);
+      }
+      return false;
+    };
+
     (async () => {
       await isLogin();
+      if (wantsLatest && await openLatestNote()) return;
+      editPage.style.visibility = "";
 
       savedContent = localStorage.getItem('SAVED_NEW_CONTENT');
       savedTitle = localStorage.getItem('SAVED_NEW_TITLE');
