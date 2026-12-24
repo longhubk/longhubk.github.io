@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta charset="utf-8" />
+  <title>Ghi ý tưởng · VSB</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <meta name="theme-color" content="#ffffff" />
+  <link rel="apple-touch-icon" href="/assets/icons/icon-192.png" />
+  <link rel="stylesheet" type="text/css" href="styles/main.css?v=20261224-1" />
+  <link rel="shortcut icon" href="assets/vsb_icon_logo_4.png" />
+  <script src="scripts/remarkable.js" type="text/javascript"></script>
+  <script src="scripts/axios.js" type="text/javascript"></script>
+  <script src="scripts/index.js?v=20261224-1" type="text/javascript"></script>
+  <script src="scripts/auth.js" type="text/javascript"></script>
+</head>
+
+<body>
+  <div id="nav">
+    <div class="logo">
+      <a href="/"><img src="assets/vsb_logo_2.svg" id="logo" alt="Logo SVG" /></a>
+    </div>
+    <ul id="nav-man"></ul>
+  </div>
+  <div class="container">
+    <div class="quick-page">
+      <div class="quick-head">
+        <span class="quick-label">Note hôm nay</span>
+        <a class="quick-note-title" id="quick-note-title" href="/note.manager.html">Đang tìm note...</a>
+      </div>
+
+      <textarea id="quick-text" rows="5" placeholder="Ý tưởng vừa nảy ra..." autofocus
+        aria-label="Ý tưởng"></textarea>
+
+      <div class="quick-actions">
+        <span class="quick-hint" id="quick-hint">Ctrl + Enter để lưu</span>
+        <button class="btn-primary quick-save" id="quick-save" type="button">Lưu</button>
+      </div>
+      <p class="quick-status" id="quick-status" role="status"></p>
+
+      <section class="quick-recent" id="quick-recent" hidden>
+        <h3 class="quick-recent-title">Đã ghi hôm nay</h3>
+        <ul id="quick-list"></ul>
+      </section>
+
+      <div class="quick-links" id="quick-links" hidden>
+        <a class="link-btn" id="quick-view">Xem note</a>
+        <a class="link-btn" id="quick-edit">Sửa cả note</a>
+      </div>
+    </div>
+  </div>
+  <div class="footer"></div>
+  <script type="text/javascript">
+    // Quick capture: one box, each save adds a line with the time at the end
+    // of today's diary note, under "## Ý tưởng nhanh". Nothing already in the
+    // note is changed. What you type is kept on this device until it is saved,
+    // so closing the app or losing signal never loses an idea.
+    //
+    // Today's note = the newest note titled like "#412 - 24/12 - T5" when its
+    // date is today (Vietnam time; before 4 AM still counts as the day before).
+    // If there isn't one yet, it is created on the first save, with the next
+    // number and your daily template, like the New Note page does.
+    const QUICK_DRAFT_KEY = "QUICK_DRAFT";
+    const QUICK_HEADING = "## Ý tưởng nhanh";
+    // Kept for later: an AI diary written from these lines will go after this
+    // marker, and new lines are always added before it.
+    const QUICK_AI_MARK = "<!-- nhat-ky-ai -->";
+    const QUICK_DAY_STARTS_AT = 4; // hour (Vietnam time) a new diary day begins
+    const QUICK_TITLE_RE = /^\s*#(\d+)\s*-\s*(\d{1,2})\/(\d{1,2})/;
+    const QUICK_TEMPLATE = `Sáng nay dậy lúc _ giờ? _ gọi tôi dậy.
+Tôi ăn: _
+Trời nay: _
+
+Trưa nay làm cái quần gì?
+Tôi ăn: _
+
+Chiều nay làm cái quần gì?
+_
+
+Tối nay làm cái quần gì?
+Tôi ăn: _
+
+Tôi ngủ lúc _ giờ`;
+
+    const quickBox = document.getElementById("quick-text");
+    const quickSaveBtn = document.getElementById("quick-save");
+    const quickStatus = document.getElementById("quick-status");
+    const quickTitle = document.getElementById("quick-note-title");
+    const quickList = document.getElementById("quick-list");
+
+    let quickToday = null; // { id } of today's note, or { create: { title, tag, state } }
+    let quickReady = null; // promise: logged in + today's note found
+    let quickSaving = false;
+
+    const quickSay = (text, kind = "") => {
+      quickStatus.textContent = text;
+      quickStatus.className = `quick-status ${kind}`;
+    };
+
+    // Date parts in Vietnam time
+    const quickVnParts = (date) => {
+      const parts = new Intl.DateTimeFormat("en-GB", {
+        timeZone: "Asia/Ho_Chi_Minh",
+        day: "numeric", month: "numeric", weekday: "short",
+        hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+      }).formatToParts(date);
+      const get = (t) => (parts.find((p) => p.type === t) || {}).value;
+      return { day: +get("day"), month: +get("month"), weekday: get("weekday"), hour: get("hour"), minute: get("minute") };
+    };
+    const quickDiaryDay = () => {
+      const now = quickVnParts(new Date());
+      const shifted = +now.hour < QUICK_DAY_STARTS_AT ? quickVnParts(new Date(Date.now() - 24 * 3600 * 1000)) : now;
+      const dow = { Sun: "CN", Mon: "T2", Tue: "T3", Wed: "T4", Thu: "T5", Fri: "T6", Sat: "T7" }[shifted.weekday] || "";
+      return { day: shifted.day, month: shifted.month, dow };
+    };
+    const quickTime = () => {
+      const p = quickVnParts(new Date());
+      return `${p.hour}:${p.minute}`;
+    };
+
+    // Add one idea to the note's content. Lines after the first are indented
+    // so a multi-line idea stays one item.
+    const quickAppend = (content, text, time) => {
+      const lines = text.replace(/\r/g, "").trim().split("\n");
+      const entry = `- ${time} · ${lines[0].trim()}` +
+        lines.slice(1).map((l) => (l.trim() ? `\n  ${l.trimEnd()}` : "\n")).join("");
+      let head = String(content || "");
+      let tail = "";
+      const mark = head.indexOf(QUICK_AI_MARK);
+      if (mark >= 0) {
+        tail = head.slice(mark);
+        head = head.slice(0, mark);
+      }
+      head = head.replace(/\s+$/, "");
+      if (!head.includes(QUICK_HEADING)) {
+        head += `${head ? "\n\n" : ""}${QUICK_HEADING}\n`;
+      }
+      head += `\n${entry}`;
+      return tail ? `${head}\n\n${tail}` : `${head}\n`;
+    };
+
+    // Ideas already captured in the note, newest first
+    const quickEntries = (content) => {
+      let text = String(content || "");
+      const start = text.indexOf(QUICK_HEADING);
+      if (start < 0) return [];
+      text = text.slice(start + QUICK_HEADING.length);
+      const mark = text.indexOf(QUICK_AI_MARK);
+      if (mark >= 0) text = text.slice(0, mark);
+      const items = [];
+      for (const line of text.split("\n")) {
+        const m = line.match(/^- (\d{2}:\d{2}) · (.*)$/);
+        if (m) items.push({ time: m[1], text: m[2] });
+        else if (items.length && line.startsWith("  ")) items[items.length - 1].text += ` ${line.trim()}`;
+      }
+      return items.reverse();
+    };
+
+    const quickShowNote = (note) => {
+      quickTitle.textContent = note.title;
+      quickTitle.href = `/note.view.html?noteId=${note._id}&role=1`;
+      document.getElementById("quick-view").href = `/note.view.html?noteId=${note._id}&role=1`;
+      document.getElementById("quick-edit").href = `/note.edit.html?noteId=${note._id}&role=1`;
+      document.getElementById("quick-links").hidden = false;
+      const items = quickEntries(note.content).slice(0, 8);
+      quickList.innerHTML = "";
+      for (const item of items) {
+        const li = document.createElement("li");
+        const t = document.createElement("span");
+        t.className = "quick-time";
+        t.textContent = item.time;
+        li.appendChild(t);
+        li.appendChild(document.createTextNode(item.text));
+        quickList.appendChild(li);
+      }
+      document.getElementById("quick-recent").hidden = items.length === 0;
+    };
+
+    const quickAuth = () => ({ headers: { Authorization: `Bearer ${localStorage.getItem("token")}` } });
+
+    const quickToLogin = () => {
+      window.location.replace(`/login.html?next=${encodeURIComponent("/quick.html")}`);
+    };
+
+    // Log in check, then find today's note on the first page of your notes
+    const quickFindToday = async () => {
+      if (!localStorage.getItem("token")) {
+        quickToLogin();
+        return new Promise(() => { });
+      }
+      const username = await checkIsLogin();
+      if (!username) {
+        quickToLogin();
+        return new Promise(() => { });
+      }
+      addMangerNav(username);
+      const res = await axios.get(`${server_url}/note/page-ad/1`, quickAuth());
+      if (res.data.code !== "00") throw Error(String(res.data.msg));
+      const notes = res.data.msg || [];
+      const day = quickDiaryDay();
+      const diary = notes.find((n) => QUICK_TITLE_RE.test(n.title || ""));
+      if (diary) {
+        const [, num, d, m] = diary.title.match(QUICK_TITLE_RE);
+        if (+d === day.day && +m === day.month) {
+          quickToday = { id: diary._id };
+          quickShowNote(diary);
+          return;
+        }
+        quickToday = {
+          create: {
+            title: `#${+num + 1} - ${day.day}/${day.month} - ${day.dow}`,
+            tag: diary.tag ? diary.tag._id || diary.tag : undefined,
+            state: diary.state,
+          },
+        };
+      } else {
+        quickToday = { create: { title: `#1 - ${day.day}/${day.month} - ${day.dow}`, state: 1 } };
+      }
+      quickTitle.textContent = `${quickToday.create.title} (tạo khi bạn lưu)`;
+      quickTitle.removeAttribute("href");
+    };
+
+    const quickStart = () => {
+      quickReady = quickFindToday().catch((e) => {
+        quickReady = null; // try again on the next save
+        throw e;
+      });
+      quickReady.catch(() => {
+        quickTitle.textContent = "Chưa tìm được note";
+        quickSay("Không tải được note. Ý tưởng vẫn được giữ trên máy, bấm Lưu để thử lại.", "err");
+      });
+      return quickReady;
+    };
+
+    const quickSave = async () => {
+      const text = quickBox.value.trim();
+      if (!text || quickSaving) {
+        if (!text) quickBox.focus();
+        return;
+      }
+      quickSaving = true;
+      quickSaveBtn.disabled = true;
+      quickSaveBtn.textContent = "Đang lưu...";
+      quickSay("");
+      try {
+        await (quickReady || quickStart());
+        const time = quickTime();
+        let note;
+        if (quickToday.create) {
+          const { title, tag, state } = quickToday.create;
+          const res = await createNote(title, quickAppend(QUICK_TEMPLATE, text, time), state, tag);
+          if (!res || res.code !== "00") throw Error(res ? String(res.msg) : "create failed");
+          quickToday = { id: res.msg.noteId };
+          note = await getAdminNote(quickToday.id);
+        } else {
+          // Read the note again right before adding, so an edit made
+          // elsewhere since this page opened is never overwritten
+          const fresh = await getAdminNote(quickToday.id);
+          if (!fresh) throw Error("note not found");
+          const content = quickAppend(fresh.content, text, time);
+          const res = await updateNote({
+            title: fresh.title,
+            content,
+            state: String(fresh.state),
+            tag: fresh.tag ? fresh.tag._id || fresh.tag : undefined,
+          }, fresh);
+          if (!res || res.code !== "00") throw Error(res ? String(res.msg) : "update failed");
+          note = { ...fresh, content };
+        }
+        if (quickBox.value.trim() === text) quickBox.value = "";
+        localStorage.setItem(QUICK_DRAFT_KEY, quickBox.value);
+        if (note) quickShowNote(note);
+        quickSay(`Đã lưu lúc ${time}.`, "ok");
+        quickBox.focus();
+      } catch (e) {
+        console.log(e);
+        quickSay("Chưa lưu được. Ý tưởng vẫn còn trong ô, bấm Lưu để thử lại.", "err");
+      } finally {
+        quickSaving = false;
+        quickSaveBtn.disabled = false;
+        quickSaveBtn.textContent = "Lưu";
+      }
+    };
+
+    // Keep what you type on this device until it is saved
+    quickBox.value = localStorage.getItem(QUICK_DRAFT_KEY) || "";
+    quickBox.addEventListener("input", () => localStorage.setItem(QUICK_DRAFT_KEY, quickBox.value));
+    quickBox.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+        event.preventDefault();
+        quickSave();
+      }
+    });
+    quickSaveBtn.addEventListener("click", quickSave);
+    if (matchMedia("(pointer: coarse)").matches) {
+      document.getElementById("quick-hint").hidden = true;
+    }
+    quickBox.focus();
+    quickBox.setSelectionRange(quickBox.value.length, quickBox.value.length);
+    quickStart();
+  </script>
+</body>
+
+</html>
