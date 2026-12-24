@@ -1207,6 +1207,47 @@ const showPostCover = (holder, note) => {
 // noteAvatar don't clash with it.
 window.noteAvatar = postAvatar;
 
+// ---------- AI diary inside a note ----------
+// The nightly diary agent writes its story after this marker line. Above
+// it is the raw note, which is never changed; the post page shows the two
+// as tabs. (quick.html adds new ideas above the marker too.)
+const NOTE_DIARY_MARK = "<!-- nhat-ky-ai -->";
+
+const splitNoteDiary = (content) => {
+  const text = String(content || "");
+  const at = text.indexOf(NOTE_DIARY_MARK);
+  if (at < 0) return null;
+  return { raw: text.slice(0, at).trim(), diary: text.slice(at + NOTE_DIARY_MARK.length).trim() };
+};
+
+// Post body: plain post, or "Nhật ký" / "Raw" tabs when the note has a diary
+const showNoteBody = (holder, content) => {
+  const parts = splitNoteDiary(content);
+  if (!parts || !parts.diary) {
+    holder.innerHTML = renderNote(parts ? parts.raw : String(content || ""));
+    watchGooglePhotos(holder);
+    return;
+  }
+  holder.innerHTML = `
+    <div class="diary-tabs editor-tabs" role="tablist">
+      <button class="editor-tab active" role="tab" id="diary-tab-diary" aria-selected="true" aria-controls="diary-pane-diary">Nhật ký</button>
+      <button class="editor-tab" role="tab" id="diary-tab-raw" aria-selected="false" aria-controls="diary-pane-raw">Raw</button>
+    </div>
+    <div class="diary-pane" id="diary-pane-diary" role="tabpanel">${renderNote(parts.diary)}</div>
+    <div class="diary-pane" id="diary-pane-raw" role="tabpanel" hidden>${renderNote(parts.raw)}</div>`;
+  const pick = (which) => {
+    for (const tab of ["diary", "raw"]) {
+      const on = tab === which;
+      holder.querySelector(`#diary-tab-${tab}`).classList.toggle("active", on);
+      holder.querySelector(`#diary-tab-${tab}`).setAttribute("aria-selected", String(on));
+      holder.querySelector(`#diary-pane-${tab}`).hidden = !on;
+    }
+  };
+  holder.querySelector("#diary-tab-diary").onclick = () => pick("diary");
+  holder.querySelector("#diary-tab-raw").onclick = () => pick("raw");
+  watchGooglePhotos(holder);
+};
+
 // Installed app (Add to Home screen): the service worker lets Android offer
 // "Install app" and keeps the quick-capture page usable without signal.
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
