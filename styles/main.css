@@ -2193,6 +2193,16 @@ a.quick-note-title[href]:hover {
   text-decoration: underline;
 }
 
+.quick-note-date {
+  font-size: 13px;
+  color: #8a8a8a;
+}
+
+button.quick-switch {
+  margin-left: auto;
+  padding: 2px 0;
+}
+
 .quick-page textarea#quick-text {
   display: block;
   width: 100%;
