@@ -26,8 +26,10 @@
   <div class="container">
     <div class="quick-page">
       <div class="quick-head">
-        <span class="quick-label">Note hôm nay</span>
+        <span class="quick-label" id="quick-label">Ghi vào</span>
         <a class="quick-note-title" id="quick-note-title" href="/note.manager.html">Đang tìm note...</a>
+        <span class="quick-note-date" id="quick-note-date"></span>
+        <button class="link-btn quick-switch" id="quick-switch" type="button" hidden></button>
       </div>
 
       <textarea id="quick-text" rows="5" placeholder="Ý tưởng vừa nảy ra..." autofocus
@@ -40,7 +42,7 @@
       <p class="quick-status" id="quick-status" role="status"></p>
 
       <section class="quick-recent" id="quick-recent" hidden>
-        <h3 class="quick-recent-title">Đã ghi hôm nay</h3>
+        <h3 class="quick-recent-title">Ý tưởng đã ghi trong note này</h3>
         <ul id="quick-list"></ul>
       </section>
 
@@ -53,35 +55,22 @@
   <div class="footer"></div>
   <script type="text/javascript">
     // Quick capture: one box, each save adds a line with the time at the end
-    // of today's diary note, under "## Ý tưởng nhanh". Nothing already in the
-    // note is changed. What you type is kept on this device until it is saved,
-    // so closing the app or losing signal never loses an idea.
+    // of your newest diary note, under "## Ý tưởng nhanh". Nothing already in
+    // the note is changed. What you type is kept on this device until it is
+    // saved, so closing the app or losing signal never loses an idea.
     //
-    // Today's note = the newest note titled like "#412 - 24/12 - T5" when its
-    // date is today (Vietnam time; before 4 AM still counts as the day before).
-    // If there isn't one yet, it is created on the first save, with the next
-    // number and your daily template, like the New Note page does.
+    // Newest diary note = the newest note with the diary tag below (or your
+    // newest note if that tag is gone). "Tạo note mới cho hôm nay" switches to
+    // a new note instead, titled with today's date (Vietnam time; before 4 AM
+    // still counts as the day before) and holding only your idea; it is
+    // created on the first save.
     const QUICK_DRAFT_KEY = "QUICK_DRAFT";
     const QUICK_HEADING = "## Ý tưởng nhanh";
     // Kept for later: an AI diary written from these lines will go after this
     // marker, and new lines are always added before it.
     const QUICK_AI_MARK = "<!-- nhat-ky-ai -->";
     const QUICK_DAY_STARTS_AT = 4; // hour (Vietnam time) a new diary day begins
-    const QUICK_TITLE_RE = /^\s*#(\d+)\s*-\s*(\d{1,2})\/(\d{1,2})/;
-    const QUICK_TEMPLATE = `Sáng nay dậy lúc _ giờ? _ gọi tôi dậy.
-Tôi ăn: _
-Trời nay: _
-
-Trưa nay làm cái quần gì?
-Tôi ăn: _
-
-Chiều nay làm cái quần gì?
-_
-
-Tối nay làm cái quần gì?
-Tôi ăn: _
-
-Tôi ngủ lúc _ giờ`;
+    const QUICK_DIARY_TAG = "ngay_hom_nay_lam_duoc_cai_quan_que_gi";
 
     const quickBox = document.getElementById("quick-text");
     const quickSaveBtn = document.getElementById("quick-save");
@@ -89,7 +78,9 @@ Tôi ngủ lúc _ giờ`;
     const quickTitle = document.getElementById("quick-note-title");
     const quickList = document.getElementById("quick-list");
 
-    let quickToday = null; // { id } of today's note, or { create: { title, tag, state } }
+    let quickToday = null; // where the next save goes: { id } or { create: { title, tag, state } }
+    let quickNewest = null; // newest diary note, if any
+    let quickNewPlan = null; // the note "Tạo note mới cho hôm nay" would create
     let quickReady = null; // promise: logged in + today's note found
     let quickSaving = false;
 
@@ -102,17 +93,17 @@ Tôi ngủ lúc _ giờ`;
     const quickVnParts = (date) => {
       const parts = new Intl.DateTimeFormat("en-GB", {
         timeZone: "Asia/Ho_Chi_Minh",
-        day: "numeric", month: "numeric", weekday: "short",
+        day: "numeric", month: "numeric", year: "numeric", weekday: "short",
         hour: "2-digit", minute: "2-digit", hourCycle: "h23",
       }).formatToParts(date);
       const get = (t) => (parts.find((p) => p.type === t) || {}).value;
-      return { day: +get("day"), month: +get("month"), weekday: get("weekday"), hour: get("hour"), minute: get("minute") };
+      return { day: +get("day"), month: +get("month"), year: +get("year"), weekday: get("weekday"), hour: get("hour"), minute: get("minute") };
     };
     const quickDiaryDay = () => {
       const now = quickVnParts(new Date());
       const shifted = +now.hour < QUICK_DAY_STARTS_AT ? quickVnParts(new Date(Date.now() - 24 * 3600 * 1000)) : now;
       const dow = { Sun: "CN", Mon: "T2", Tue: "T3", Wed: "T4", Thu: "T5", Fri: "T6", Sat: "T7" }[shifted.weekday] || "";
-      return { day: shifted.day, month: shifted.month, dow };
+      return { day: shifted.day, month: shifted.month, year: shifted.year, dow };
     };
     const quickTime = () => {
       const p = quickVnParts(new Date());
@@ -157,8 +148,11 @@ Tôi ngủ lúc _ giờ`;
       return items.reverse();
     };
 
+    const quickSwitch = document.getElementById("quick-switch");
+    const quickDate = document.getElementById("quick-note-date");
     const quickShowNote = (note) => {
-      quickTitle.textContent = note.title;
+      quickTitle.textContent = note.title || "(không tên)";
+      quickDate.textContent = note.created_at ? `· tạo ${dateVNFormat(note.created_at)}` : "";
       quickTitle.href = `/note.view.html?noteId=${note._id}&role=1`;
       document.getElementById("quick-view").href = `/note.view.html?noteId=${note._id}&role=1`;
       document.getElementById("quick-edit").href = `/note.edit.html?noteId=${note._id}&role=1`;
@@ -195,31 +189,47 @@ Tôi ngủ lúc _ giờ`;
         return new Promise(() => { });
       }
       addMangerNav(username);
-      const res = await axios.get(`${server_url}/note/page-ad/1`, quickAuth());
+      const tags = (await getTag()) || [];
+      const diaryTag = Array.isArray(tags) ? tags.find((t) => t.name === QUICK_DIARY_TAG) : null;
+      const res = await axios.get(
+        `${server_url}/note/page-ad/1${diaryTag ? `?tag=${diaryTag._id}` : ""}`,
+        quickAuth()
+      );
       if (res.data.code !== "00") throw Error(String(res.data.msg));
       const notes = res.data.msg || [];
+      quickNewest = notes[0] || null;
       const day = quickDiaryDay();
-      const diary = notes.find((n) => QUICK_TITLE_RE.test(n.title || ""));
-      if (diary) {
-        const [, num, d, m] = diary.title.match(QUICK_TITLE_RE);
-        if (+d === day.day && +m === day.month) {
-          quickToday = { id: diary._id };
-          quickShowNote(diary);
-          return;
-        }
-        quickToday = {
-          create: {
-            title: `#${+num + 1} - ${day.day}/${day.month} - ${day.dow}`,
-            tag: diary.tag ? diary.tag._id || diary.tag : undefined,
-            state: diary.state,
-          },
-        };
-      } else {
-        quickToday = { create: { title: `#1 - ${day.day}/${day.month} - ${day.dow}`, state: 1 } };
-      }
-      quickTitle.textContent = `${quickToday.create.title} (tạo khi bạn lưu)`;
-      quickTitle.removeAttribute("href");
+      quickNewPlan = {
+        title: `${day.day}/${day.month}/${day.year}`,
+        tag: diaryTag ? diaryTag._id : quickNewest && quickNewest.tag ? quickNewest.tag._id || quickNewest.tag : undefined,
+        state: 1,
+      };
+      quickUse(quickNewest ? "newest" : "new");
     };
+
+    // Switch between adding to the newest diary note and a new note for today
+    const quickUse = (mode) => {
+      if (mode === "newest" && quickNewest) {
+        quickToday = { id: quickNewest._id };
+        quickShowNote(quickNewest);
+        quickSwitch.textContent = "Tạo note mới cho hôm nay";
+        quickSwitch.hidden = false;
+      } else {
+        quickToday = { create: quickNewPlan };
+        quickTitle.textContent = `Note mới ${quickNewPlan.title}`;
+        quickTitle.removeAttribute("href");
+        quickDate.textContent = "· tạo khi bạn lưu";
+        document.getElementById("quick-links").hidden = true;
+        document.getElementById("quick-recent").hidden = true;
+        quickSwitch.textContent = "Ghi vào note mới nhất";
+        quickSwitch.hidden = !quickNewest;
+      }
+    };
+    quickSwitch.addEventListener("click", () => {
+      quickSay("");
+      quickUse(quickToday && quickToday.create ? "newest" : "new");
+      quickBox.focus();
+    });
 
     const quickStart = () => {
       quickReady = quickFindToday().catch((e) => {
@@ -249,10 +259,14 @@ Tôi ngủ lúc _ giờ`;
         let note;
         if (quickToday.create) {
           const { title, tag, state } = quickToday.create;
-          const res = await createNote(title, quickAppend(QUICK_TEMPLATE, text, time), state, tag);
+          const res = await createNote(title, quickAppend("", text, time), state, tag);
           if (!res || res.code !== "00") throw Error(res ? String(res.msg) : "create failed");
           quickToday = { id: res.msg.noteId };
           note = await getAdminNote(quickToday.id);
+          if (note) {
+            quickNewest = note;
+            quickUse("newest");
+          }
         } else {
           // Read the note again right before adding, so an edit made
           // elsewhere since this page opened is never overwritten
@@ -270,7 +284,10 @@ Tôi ngủ lúc _ giờ`;
         }
         if (quickBox.value.trim() === text) quickBox.value = "";
         localStorage.setItem(QUICK_DRAFT_KEY, quickBox.value);
-        if (note) quickShowNote(note);
+        if (note) {
+          quickNewest = note;
+          quickShowNote(note);
+        }
         quickSay(`Đã lưu lúc ${time}.`, "ok");
         quickBox.focus();
       } catch (e) {
