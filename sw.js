@@ -6,8 +6,8 @@
 // network fails (offline, or no signal), so the capture page still opens and
 // keeps what you type until you are back online. Every other page and every
 // call to the server goes straight to the network, untouched.
-const CACHE = "vsb-quick-v1";
-const VERSION = "20261224-1"; // keep in step with the ?v= on the pages
+const CACHE = "vsb-quick-v2";
+const VERSION = "20261224-2"; // keep in step with the ?v= on the pages
 const SHELL = [
   "/quick.html",
   "/scripts/axios.js",

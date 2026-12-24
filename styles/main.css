@@ -2330,3 +2330,14 @@ body:has(#server-notice) .quick-page {
     flex: 1;
   }
 }
+
+/* ---------- Post with an AI diary: "Nhật ký" / "Raw" tabs (note.view.html) ---------- */
+
+.diary-tabs {
+  border-bottom: 1px solid #d0d7de;
+  margin: 0.5rem 0 1rem;
+}
+
+.diary-pane[hidden] {
+  display: none;
+}
