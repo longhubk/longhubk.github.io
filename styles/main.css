@@ -2162,3 +2162,161 @@ a.gp-source:hover {
 .gp-current-label {
   white-space: nowrap;
 }
+
+/* ---------- Quick capture (quick.html, the "Ghi ý tưởng" shortcut) ---------- */
+
+.quick-page {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: 0.25rem;
+}
+
+.quick-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.6rem;
+}
+
+.quick-label {
+  font-size: 13px;
+  color: #6e6e6e;
+}
+
+.quick-note-title {
+  font-weight: 700;
+  color: #333;
+}
+
+a.quick-note-title[href]:hover {
+  text-decoration: underline;
+}
+
+.quick-page textarea#quick-text {
+  display: block;
+  width: 100%;
+  min-height: 9.5rem;
+  margin: 0;
+  padding: 12px 14px;
+  font-size: 17px;
+  line-height: 1.5;
+  border: 1px solid #d0d7de;
+  border-radius: 10px;
+  box-sizing: border-box;
+  outline: none;
+  font-family: inherit;
+}
+
+.quick-page textarea#quick-text:focus {
+  border-color: #6e6e6e;
+  box-shadow: 0 0 0 3px rgba(110, 110, 110, 0.15);
+}
+
+.quick-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}
+
+.quick-hint {
+  font-size: 13px;
+  color: #8a8a8a;
+}
+
+button.quick-save {
+  min-width: 7rem;
+  padding: 12px 22px;
+  font-size: 16px;
+}
+
+button.quick-save:disabled {
+  opacity: 0.7;
+  cursor: default;
+}
+
+.quick-status {
+  min-height: 1.2em;
+  margin: 0;
+  font-size: 14px;
+  color: #6e6e6e;
+}
+
+.quick-status.ok {
+  color: #2f6b4f;
+}
+
+.quick-status.err {
+  color: #b23a48;
+}
+
+.quick-recent {
+  border-top: 1px solid #eaeef2;
+  padding-top: 0.5rem;
+}
+
+.quick-recent-title {
+  margin: 0 0 0.4rem;
+  font-size: 14px;
+  font-weight: 700;
+  color: #4a5560;
+}
+
+.quick-recent ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.quick-recent li {
+  display: flex;
+  gap: 0.6rem;
+  padding: 6px 0;
+  border-bottom: 1px solid #f2f4f6;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.quick-time {
+  flex: none;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: #8a8a8a;
+  padding-top: 1px;
+}
+
+.quick-links {
+  display: flex;
+  gap: 1rem;
+}
+
+.quick-links[hidden] {
+  display: none;
+}
+
+/* Room for the "waking up the server" notice so it doesn't cover the box */
+body:has(#server-notice) .quick-page {
+  padding-top: 64px;
+}
+
+.quick-links a {
+  font-size: 14px;
+  font-weight: 600;
+  color: #6e6e6e;
+}
+
+.quick-links a:hover {
+  color: #333;
+  text-decoration: underline;
+}
+
+@media (max-width: 600px) {
+  .quick-actions {
+    justify-content: stretch;
+  }
+
+  button.quick-save {
+    flex: 1;
+  }
+}

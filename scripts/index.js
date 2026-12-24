@@ -396,6 +396,13 @@ const checkIsLogin = async () => {
   }
 };
 
+// Page to go back to after logging in (login.html?next=/quick.html).
+// Only a path on this site, never another site's address.
+const loginNextPath = () => {
+  const next = getQueryParam("next");
+  return next && /^\/(?![\/\\])[\w.\-\/?=&%]*$/.test(next) ? next : null;
+};
+
 const logout = () => {
   const oldTK = localStorage.getItem("token");
   localStorage.removeItem("token");
@@ -412,7 +419,7 @@ const login = (us, pw) => {
         localStorage.setItem("token", msg.token);
         localStorage.removeItem("TAGS");
         // location.reload();
-        window.location.href = "/note.manager.html";
+        window.location.href = loginNextPath() || "/note.manager.html";
       } else {
         window.alert("login fail", msg);
       }
@@ -1199,3 +1206,11 @@ const showPostCover = (holder, note) => {
 // A plain property (not a declaration) so older pages that declare their own
 // noteAvatar don't clash with it.
 window.noteAvatar = postAvatar;
+
+// Installed app (Add to Home screen): the service worker lets Android offer
+// "Install app" and keeps the quick-capture page usable without signal.
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js").catch(() => { });
+  });
+}
